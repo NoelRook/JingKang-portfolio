@@ -16,7 +16,7 @@ export function TvScreen({ children, onClose }: { children: ReactNode; onClose: 
       <div className="flex h-full flex-col">
         <header className="flex items-center justify-between gap-4 bg-[#1a222c] px-6 py-3">
           <h2 className="text-xl font-bold">Skills and experience</h2>
-          <LeaveButton onClick={onClose} />
+          <LeaveButton label="Back to the room" onClick={onClose} />
         </header>
         {/* Focusable so that the arrow keys can scroll it. */}
         <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-lg">

@@ -23,4 +23,4 @@ In `public/models/kaykit/`, unmodified, with the pack's `LICENSE.txt`:
 | `book_set`, `book_single`, `cactus_small_A`, `cactus_small_B` | decoration on the project shelf and in the glass cabinet |
 | `furniturebits_texture.png` | colours for all of the above |
 
-Everything else in the room is built in code and is our own.
+Everything else in the room is built in code and is our own, except the LinkedIn and GitHub logos on the phone (`components/room/phone.ts`). Those are trademarks of their owners and are only used to link to the profiles there.

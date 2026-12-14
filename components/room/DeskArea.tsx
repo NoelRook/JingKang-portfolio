@@ -1,58 +1,46 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import { Box } from "./Box";
+import { drawDesktop } from "./desktop";
 import { COLOURS, DESK_TOP } from "./dimensions";
 import { DropIn } from "./DropIn";
 import { HitArea, Interactive } from "./Interactive";
 import { DESK_Z, DISPLAYS, PAPER, PC, PHONE, type Screen } from "./layout";
 import { Keyboard } from "./Keyboard";
 import { Model } from "./Model";
+import { drawPhone } from "./phone";
 import { OfficeChair } from "./OfficeChair";
 
-function Flat({ x, y, width, height, colour }: { x: number; y: number; width: number; height: number; colour: string }) {
-  return (
-    <mesh position={[x, y, 0]}>
-      <planeGeometry args={[width, height]} />
-      <meshBasicMaterial color={colour} toneMapped={false} />
-    </mesh>
-  );
-}
-
-/** The monitor. Its picture matches the desktop that opens on it. */
-function Monitor() {
+/** The monitor, always showing the desktop that opens on it. */
+function Monitor({ about }: { about: string }) {
   const { width, height } = DISPLAYS.pc;
+  const desktop = useMemo(() => drawDesktop(about), [about]);
   return (
     <group position={[PC.x, 0, PC.z]}>
       <Box position={[0, DESK_TOP + 0.016, -0.03]} size={[0.26, 0.012, 0.17]} colour={COLOURS.dark} />
       <Box position={[0, DESK_TOP + 0.14, -0.06]} size={[0.05, 0.26, 0.025]} colour={COLOURS.dark} />
       <Box position={[0, PC.y, -0.021]} size={[width + 0.03, height + 0.03, 0.04]} radius={0.01} colour={COLOURS.dark} />
-      <group position={[0, PC.y, 0]}>
-        <Flat x={0} y={0} width={width} height={height} colour="#4a5f52" />
-        <group position={[0, 0, 0.0005]}>
-          <Flat x={0} y={-height / 2 + 0.018} width={width} height={0.036} colour="#2c3a32" />
-          {["#ffc94d", "#f0b24a", "#a9b4bf", "#e6dff0", "#f4efe6"].map((colour, i) => (
-            <Flat key={i} x={-0.335} y={0.17 - i * 0.065} width={0.034} height={0.034} colour={colour} />
-          ))}
-          <Flat x={0.045} y={0.018} width={0.64} height={0.36} colour="#f7f0e3" />
-        </group>
-        <group position={[0, 0, 0.001]}>
-          <Flat x={0.045} y={0.181} width={0.64} height={0.034} colour="#fffaf0" />
-          {[0.36, 0.5, 0.44, 0.28].map((length, i) => (
-            <Flat key={i} x={-0.25 + length / 2} y={0.13 - i * 0.032} width={length} height={0.009} colour="#b9a48c" />
-          ))}
-        </group>
-      </group>
+      <mesh position={[0, PC.y, 0]}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial map={desktop} toneMapped={false} />
+      </mesh>
     </group>
   );
 }
-
-function Computer({ onOpen }: { onOpen: () => void }) {
+/** The desk and the things on it that only lead to the chair. */
+function DeskItems() {
   return (
-    <Interactive id="pc" name="About me" label={[PC.x, PC.y + 0.3, PC.z]} onOpen={onOpen}>
-      <DropIn name="monitors" delay={0.5}>
-        <Monitor />
-      </DropIn>
+    <>
+      <Suspense fallback={null}>
+        <DropIn name="desk" delay={0.1}>
+          <Model name="table_medium_long" position={[0, 0, DESK_Z]} scale={[1.06, DESK_TOP, 0.28]} />
+          <Model name="cabinet_medium" position={[-1.05, 0, DESK_Z]} scale={[0.46, 0.62, 0.48]} />
+        </DropIn>
+        <DropIn name="lamp" delay={0.9}>
+          <Model name="lamp_table" position={[-1.2, DESK_TOP, DESK_Z - 0.04]} scale={0.42} />
+        </DropIn>
+      </Suspense>
       <DropIn name="keyboard" delay={0.56}>
         {/* Desk mat */}
         <Box position={[PC.x + 0.06, DESK_TOP + 0.003, DESK_Z + 0.145]} size={[0.68, 0.005, 0.23]} colour="#4a5568" />
@@ -61,7 +49,8 @@ function Computer({ onOpen }: { onOpen: () => void }) {
           <Box size={[0.06, 0.03, 0.1]} radius={0.013} colour={COLOURS.dark} />
           <Box position={[0, 0.014, -0.028]} size={[0.009, 0.008, 0.02]} colour="#e08a3c" />
         </group>
-      </DropIn>      <DropIn name="computer" delay={0.62}>
+      </DropIn>
+      <DropIn name="computer" delay={0.62}>
         <group position={[1.0, DESK_TOP, DESK_Z]}>
           <Box position={[0, 0.23, 0]} size={[0.24, 0.46, 0.42]} colour={COLOURS.dark} />
           {/* Lit fans, facing into the room. */}
@@ -73,15 +62,14 @@ function Computer({ onOpen }: { onOpen: () => void }) {
           ))}
         </group>
       </DropIn>
-    </Interactive>
+    </>
   );
 }
-
 /** A sheet on the desk that opens the resume. */
 function Paper({ onOpen }: { onOpen: () => void }) {
   return (
     <DropIn name="paper" delay={0.74}>
-      <group position={[PAPER.x, PAPER.y, PAPER.z]} rotation={[0, 0.15, 0]}>
+      <group position={[PAPER.x, PAPER.y, PAPER.z]} rotation={[0, 0.1, 0]}>
         <Interactive id="paper" name="Resume" label={[0, 0.18, 0]} onOpen={onOpen}>
           <Box position={[0, 0.005, 0]} size={[0.22, 0.008, 0.3]} colour={COLOURS.frame} />
           {[-0.09, -0.04, 0, 0.04, 0.08].map((z) => (
@@ -96,36 +84,69 @@ function Paper({ onOpen }: { onOpen: () => void }) {
 
 /** A phone on the desk that shows the contact links. */
 function Phone({ onOpen }: { onOpen: () => void }) {
+  const { width, height } = DISPLAYS.phone;
+  const picture = useMemo(() => drawPhone(), []);
   return (
     <DropIn name="phone" delay={0.82}>
-      <group position={[PHONE.x, PHONE.y, PHONE.z]} rotation={[0, -0.25, 0]}>
-        <Interactive id="phone" name="Contact" label={[0, 0.18, 0]} onOpen={onOpen}>
-          <Box position={[0, 0.008, 0]} size={[0.085, 0.014, 0.17]} colour={COLOURS.dark} />
-          <Box position={[0, 0.017, 0]} size={[0.07, 0.003, 0.145]} colour={COLOURS.screen} glow="#2f6ea5" />
-          <HitArea position={[0, 0.04, 0]} size={[0.18, 0.08, 0.26]} />
+      <group position={[PHONE.x, 0, PHONE.z]} rotation={[0, PHONE.turn, 0]}>
+        <Interactive id="phone" name="Contact" label={[0, PHONE.y + 0.15, 0]} onOpen={onOpen}>
+          {/* Charging stand */}
+          <Box position={[0, DESK_TOP + 0.006, -0.01]} size={[0.08, 0.012, 0.1]} colour={COLOURS.chairFrame} />
+          <Box
+            position={[0, DESK_TOP + 0.04, -0.028]}
+            rotation={[PHONE.tilt, 0, 0]}
+            size={[0.04, 0.01, 0.09]}
+            colour={COLOURS.chairFrame}
+          />
+          <group position={[0, PHONE.y, 0]} rotation={[PHONE.tilt, 0, 0]}>
+            <Box size={[width + 0.01, PHONE.thickness, height + 0.01]} radius={0.006} colour={COLOURS.dark} />
+            <mesh position={[0, PHONE.thickness / 2 + 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[width, height]} />
+              <meshBasicMaterial map={picture} transparent toneMapped={false} />
+            </mesh>
+            <HitArea size={[0.15, 0.04, 0.21]} />
+          </group>
         </Interactive>
       </group>
     </DropIn>
   );
 }
+/**
+ * From the room, everything here leads to the chair first, except the monitor.
+ * Once seated, the paper and phone open.
+ */
+export function DeskArea({
+  about,
+  seated,
+  onOpen,
+  onResume,
+}: {
+  about: string;
+  seated: boolean;
+  onOpen: (screen: Screen) => void;
+  onResume: () => void;
+}) {
+  const sit = () => onOpen("desk");
 
-export function DeskArea({ onOpen, onResume }: { onOpen: (screen: Screen) => void; onResume: () => void }) {
   return (
     <>
-      <Suspense fallback={null}>
-        <DropIn name="desk" delay={0.1}>
-          <Model name="table_medium_long" position={[0, 0, DESK_Z]} scale={[1.06, DESK_TOP, 0.28]} />
-          <Model name="cabinet_medium" position={[-1.05, 0, DESK_Z]} scale={[0.46, 0.62, 0.48]} />
+      <Interactive
+        id="desk"
+        name="Sit at the desk"
+        label={[PC.x, DESK_TOP + 0.2, DESK_Z + 0.25]}
+        disabled={seated}
+        onOpen={sit}
+      >
+        <DeskItems />
+      </Interactive>
+      <Interactive id="pc" name="About me" label={[PC.x, PC.y + 0.3, PC.z]} onOpen={() => onOpen("pc")}>
+        <DropIn name="monitors" delay={0.5}>
+          <Monitor about={about} />
         </DropIn>
-        <DropIn name="lamp" delay={0.9}>
-          <Model name="lamp_table" position={[-1.2, DESK_TOP, DESK_Z - 0.04]} scale={0.42} />
-        </DropIn>
-      </Suspense>
-      <Computer onOpen={() => onOpen("pc")} />
-      <Paper onOpen={onResume} />
-      <Phone onOpen={() => onOpen("phone")} />
-      {/* Sitting down brings you to the monitor. */}
-      <Interactive id="chair" name="Sit at the desk" label={[0.88, 1.45, -0.45]} onOpen={() => onOpen("pc")}>
+      </Interactive>
+      <Paper onOpen={seated ? onResume : sit} />
+      <Phone onOpen={seated ? () => onOpen("phone") : sit} />
+      <Interactive id="chair" name="Sit at the desk" label={[0.88, 1.45, -0.45]} disabled={seated} onOpen={sit}>
         <DropIn name="chair" delay={0.3}>
           <OfficeChair position={[0.74, 0, -0.68]} rotation={[0, 0.5, 0]} />
         </DropIn>

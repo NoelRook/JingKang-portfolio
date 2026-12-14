@@ -3,15 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { RoomContent } from "./content";
+import { RESUME_ICON, WINDOWS } from "./desktop";
 import { DISPLAYS } from "./layout";
 import { LeaveButton, OnScreen } from "./OnScreen";
-
-const WINDOWS = {
-  about: { title: "About me", icon: "🙂" },
-  projects: { title: "Projects", icon: "📁" },
-  skills: { title: "Skills and experience", icon: "🛠️" },
-  contact: { title: "Contact", icon: "✉️" },
-} as const;
 
 type WindowId = keyof typeof WINDOWS;
 
@@ -19,7 +13,15 @@ const ICON =
   "flex w-16 cursor-pointer flex-col items-center gap-1 rounded-lg p-1 text-center text-xs text-paper no-underline hover:bg-paper/20 hover:text-paper aria-pressed:bg-paper/20 @xl:w-24 @xl:p-2";
 
 /** What the monitor shows: icons that each open a window, with About already open. */
-export function MockDesktop({ content, onClose }: { content: RoomContent; onClose: () => void }) {
+export function MockDesktop({
+  content,
+  leaveLabel,
+  onClose,
+}: {
+  content: RoomContent;
+  leaveLabel: string;
+  onClose: () => void;
+}) {
   const [open, setOpen] = useState<WindowId | null>("about");
 
   return (
@@ -43,9 +45,9 @@ export function MockDesktop({ content, onClose }: { content: RoomContent; onClos
             <li>
               <a href={content.resume} target="_blank" rel="noopener" className={ICON}>
                 <span aria-hidden className="text-2xl">
-                  📄
+                  {RESUME_ICON.icon}
                 </span>
-                Resume (new tab)
+                {RESUME_ICON.title}
               </a>
             </li>
           </ul>
@@ -87,7 +89,7 @@ export function MockDesktop({ content, onClose }: { content: RoomContent; onClos
           )}
         </div>
         <footer className="flex justify-end bg-[#2c3a32] px-3 py-2">
-          <LeaveButton onClick={onClose} />
+          <LeaveButton label={leaveLabel} onClick={onClose} />
         </footer>
       </div>
     </OnScreen>

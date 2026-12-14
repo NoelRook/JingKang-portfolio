@@ -78,9 +78,11 @@ The home page is a 3D room that reads the same files as the text version at `/te
 | Object | Shows |
 |---|---|
 | Shelf | `content/projects/` |
-| PC or chair | `content/about.md`, with shortcuts to everything else |
+| Monitor | `content/about.md`, with shortcuts to everything else |
 | TV | `content/skills.md` |
 | Phone on the desk | `content/contact.md` |
 | Paper on the desk | `public/resume.pdf` |
+
+Clicking the chair, or anything on the desk except the monitor, sits you down first. The paper and phone open from there.
 
 The code is in `components/room/`. Positions and camera limits are in `layout.ts`, sizes and colours in `dimensions.ts`. Third-party models are listed in [ASSETS.md](ASSETS.md).

@@ -12,7 +12,10 @@ export interface RoomContent {
   title: string;
   projects: RoomProject[];
   about: ReactNode;
+  /** The same text as Markdown, for the picture on the monitor. */
+  aboutText: string;
   skills: ReactNode;
   contact: ReactNode;
+  links: { email: string; linkedin: string; github: string };
   resume: string;
 }

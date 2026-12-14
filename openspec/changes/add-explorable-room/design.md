@@ -40,7 +40,8 @@ Decided by the owner during implementation:
 - **Lighting follows Singapore time:** bright by day, lamplit by night, with a desk lamp, strip behind the TV, shelf light, fairy lights and soft shadows. Fixed 7am and 7pm limits are enough because sunrise and sunset there barely move.
 - **The window is centred with wooden venetian blinds** like the real ones. The skyline behind them is invented.
 - **Scroll and pinch zoom are on, within limits** that keep the camera out of the walls and furniture.
-- **One monitor, and no popups for the monitor or TV.** The camera stops squarely in front of the screen and HTML is laid exactly over its glass, which keeps text sharp and usable. On narrow windows the sides of the screen run off the edges so that it stays readable. The desk phone still opens a small panel.
+- **One monitor, and no popups for the monitor, TV or phone.** The camera stops squarely in front of the screen and HTML is laid exactly over its glass, which keeps text sharp and usable. On narrow windows the sides of the screen run off the edges so that it stays readable. The phone leans on a stand so that the camera can face it squarely.
+- **The monitor's picture is drawn from the same content** on a canvas (`desktop.ts`), with sizes that follow the real desktop. Live HTML in the scene would show through the chair and walls. Changing the desktop's layout means changing both.
 - **The mock desktop has shortcuts** to projects, skills, resume and contact as well as About.
 - **Books and plants fill empty shelf places** and make way for projects.
 

@@ -78,6 +78,7 @@ export function Interactive({
   id,
   name,
   label,
+  disabled = false,
   onOpen,
   children,
 }: {
@@ -85,12 +86,15 @@ export function Interactive({
   name: string;
   /** Where the name appears. */
   label: Point;
+  /** Leaves it as ordinary furniture for now. */
+  disabled?: boolean;
   onOpen: () => void;
   children: ReactNode;
 }) {
-  const { active, setActive, enabled } = useContext(InteractionContext);
+  const { active, setActive, enabled: areaEnabled } = useContext(InteractionContext);
+  const enabled = areaEnabled && !disabled;
   const touch = useRef(false);
-  const highlighted = active === id;
+  const highlighted = enabled && active === id;
 
   return (
     <group

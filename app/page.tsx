@@ -29,8 +29,10 @@ export default function Home() {
           title: profile.name,
           projects: getProjects().map(({ slug, title, summary, cover }) => ({ slug, title, summary, cover })),
           about: <Markdown>{profile.about}</Markdown>,
+          aboutText: profile.about,
           skills: <Markdown>{profile.skills}</Markdown>,
           contact: <ContactLinks {...profile} />,
+          links: { email: profile.email, linkedin: profile.linkedin, github: profile.github },
           resume: profile.resume,
         }}
         fallback={textVersion}

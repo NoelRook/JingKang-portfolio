@@ -1,7 +1,5 @@
 ---
-email: you@example.com
-linkedin: https://www.linkedin.com/in/your-handle
-github: https://github.com/your-handle
+email: leejingkang6@gmail.com
+linkedin: https://www.linkedin.com/in/leejingkang
+github: https://github.com/NoelRook
 ---
-
-These are sample contact details. Replace all three.

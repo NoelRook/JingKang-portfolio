@@ -39,8 +39,16 @@ export const DESK_Z = -1.42;
 
 export const PC = { x: 0.25, y: DESK_TOP + 0.37, z: DESK_Z - 0.08 } as const;
 export const TV = { x: -ROOM.width / 2 + 0.04, y: 1.15, z: -0.1 } as const;
-export const PAPER = { x: -0.75, y: DESK_TOP, z: DESK_Z + 0.08 } as const;
-export const PHONE = { x: -0.45, y: DESK_TOP, z: DESK_Z + 0.12 } as const;
+export const PAPER = { x: -0.2, y: DESK_TOP, z: DESK_Z + 0.12 } as const;
+/** Leaning back on a stand. `turn` and `tilt` are in radians, and y is its middle. */
+export const PHONE = { x: 0.75, y: DESK_TOP + 0.075, z: DESK_Z + 0.14, turn: -0.25, tilt: 0.7, thickness: 0.014 } as const;
+const PHONE_FACING: Point = [
+  Math.sin(PHONE.turn) * Math.sin(PHONE.tilt),
+  Math.cos(PHONE.tilt),
+  Math.cos(PHONE.turn) * Math.sin(PHONE.tilt),
+];
+/** Just proud of the body. */
+const PHONE_GLASS = PHONE.thickness / 2 + 0.001;
 
 /** A lit rectangle in the room that page content is laid over. */
 export interface Display {
@@ -54,10 +62,35 @@ export interface Display {
 export const DISPLAYS = {
   pc: { centre: [PC.x, PC.y, PC.z], facing: [0, 0, 1], width: 0.76, height: 0.43 },
   tv: { centre: [TV.x + 0.03, TV.y, TV.z], facing: [1, 0, 0], width: 0.9, height: 0.5 },
+  phone: {
+    centre: [
+      PHONE.x + PHONE_FACING[0] * PHONE_GLASS,
+      PHONE.y + PHONE_FACING[1] * PHONE_GLASS,
+      PHONE.z + PHONE_FACING[2] * PHONE_GLASS,
+    ],
+    facing: PHONE_FACING,
+    width: 0.075,
+    height: 0.155,
+  },
 } satisfies Record<string, Display>;
 
-/** Objects the camera moves to. */
-export type Screen = keyof typeof DISPLAYS | "phone";
+/** Places the camera moves to. "desk" is the view from the chair. */
+export type Screen = keyof typeof DISPLAYS | "desk";
+
+/**
+ * Sitting at the desk: everything from the resume to the phone in view, with the
+ * monitor above. Narrow windows need to sit further back to fit the width.
+ */
+function deskView(width: number, height: number): View {
+  const slope = 2 * Math.tan(MathUtils.degToRad(FOV) / 2);
+  const distance = Math.max(1.25, 1.4 / (slope * (width / height)) + 0.12);
+  const lookDown = MathUtils.degToRad(35);
+  const target: Point = [PC.x, 0.98, DESK_Z + 0.04];
+  return {
+    position: [target[0], target[1] + distance * Math.sin(lookDown), target[2] + distance * Math.cos(lookDown)],
+    target,
+  };
+}
 
 /**
  * How far in front of a display to stop. All of it fits on a wide window. On a
@@ -71,9 +104,7 @@ function displayDistance(display: Display, width: number, height: number) {
 }
 
 export function viewOf(screen: Screen, width: number, height: number): View {
-  if (screen === "phone") {
-    return { position: [PHONE.x, 1.35, -0.95], target: [PHONE.x, PHONE.y, PHONE.z] };
-  }
+  if (screen === "desk") return deskView(width, height);
   const display: Display = DISPLAYS[screen];
   const distance = displayDistance(display, width, height);
   const position = display.centre.map((value, i) => value + display.facing[i] * distance) as Point;

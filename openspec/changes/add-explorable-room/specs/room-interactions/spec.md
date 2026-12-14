@@ -14,16 +14,25 @@ The shelf SHALL show one uniform item per project with that project's cover art,
 - **THEN** that project's case study page opens
 
 ### Requirement: Information objects
-Selecting the PC or the desk chair SHALL zoom in to the monitor, which itself shows About as a mock desktop. Selecting the TV SHALL zoom in to it and show skills and experience on it. Neither SHALL use a popup. Selecting the desk paper SHALL open the resume PDF. Selecting the phone SHALL show email, LinkedIn and GitHub links.
+Selecting the monitor SHALL zoom in to it, and it itself shows About as a mock desktop. Selecting the TV SHALL zoom in to it and show skills and experience on it. None SHALL use a popup. From the chair, selecting the paper SHALL open the resume PDF and selecting the phone SHALL zoom in to it and show mail, LinkedIn and GitHub app icons on it.
 
 #### Scenario: Opening and closing
 - **WHEN** a visitor opens one of these and then closes it
 - **THEN** the content is readable while open and the room returns afterwards
 
-#### Scenario: Sitting at the desk
-- **WHEN** a visitor selects the chair
-- **THEN** the view moves to the monitor and its windows and links can be used there
+### Requirement: Sitting at the desk
+From the room, selecting the chair, the desk or anything on it except the monitor SHALL show the desk with the resume, keyboard, mouse, phone and monitor all in view and selectable. Leaving an object opened from there SHALL return to this view.
 
+#### Scenario: Focusing on the monitor
+- **WHEN** a visitor sitting at the desk selects the monitor and later leaves it
+- **THEN** the view moves in to the monitor, then returns to the desk
+
+### Requirement: Live desk
+The monitor SHALL show the desktop and its About text even from a distance. Keys on the keyboard SHALL light up while the visitor presses the matching keys, without changing what those keys do on the page.
+
+#### Scenario: Typing
+- **WHEN** a visitor holds the G key
+- **THEN** the G on the keyboard lights up until it is released
 ### Requirement: Hover highlight
 On devices with a pointer, hovering over a main object or shelf item SHALL highlight it and show its name. No labels SHALL be shown otherwise.
 
@@ -35,5 +44,5 @@ On devices with a pointer, hovering over a main object or shelf item SHALL highl
 On touch devices, the first tap on a main object or shelf item SHALL show its name and a second tap SHALL open it.
 
 #### Scenario: Two taps
-- **WHEN** a phone visitor taps the paper once, then again
+- **WHEN** a phone visitor sitting at the desk taps the paper once, then again
 - **THEN** the first tap shows its name and the second opens the resume

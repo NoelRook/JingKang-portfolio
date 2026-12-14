@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { ROOM } from "../../components/room/dimensions";
+import { DESK_TOP, ROOM } from "../../components/room/dimensions";
 import {
   arrangeShelf,
   cameraPosition,
+  DESK_Z,
   DISPLAYS,
   FOV,
   MIN_DISTANCE,
@@ -26,7 +27,10 @@ const { items, size } = arrangeShelf(projects.length);
 const MONITOR: Point = [PC.x - 0.28, PC.y, PC.z];
 const HEADREST: Point = [0.91, 1.23, -0.37];
 const SHEET: Point = [PAPER.x, PAPER.y + 0.02, PAPER.z];
-const HANDSET: Point = [PHONE.x, PHONE.y + 0.02, PHONE.z];
+const HANDSET: Point = DISPLAYS.phone.centre;
+const KEYBOARD: Point = [PC.x - 0.1, DESK_TOP + 0.03, DESK_Z + 0.14];
+const MOUSE: Point = [PC.x + 0.3, DESK_TOP + 0.035, DESK_Z + 0.15];
+const TOWER: Point = [1.0, DESK_TOP + 0.46, DESK_Z];
 const SCREEN: Point = [TV.x + 0.03, TV.y, TV.z];
 const FIRST_PROJECT: Point = [
   ROOM.width / 2 - SHELF.depth / 2 - 0.09,
@@ -130,7 +134,7 @@ test("the PC opens a desktop with About and shortcuts, then returns to the room"
 });
 
 /** The content must sit exactly on the glass, as seen from where the camera stopped. */
-async function expectOnGlass(page: Page, name: string, screen: "pc" | "tv") {
+async function expectOnGlass(page: Page, name: string, screen: keyof typeof DISPLAYS) {
   const { width, height } = page.viewportSize()!;
   const display: Display = DISPLAYS[screen];
   const view = viewOf(screen, width, height);
@@ -139,10 +143,12 @@ async function expectOnGlass(page: Page, name: string, screen: "pc" | "tv") {
   camera.lookAt(...view.target);
   camera.updateMatrixWorld();
 
-  const [cx, cy, cz] = display.centre;
-  const half = display.width / 2;
-  // The left edge, as seen from the front, and the top.
-  const corner = new Vector3(cx - half * display.facing[2], cy + display.height / 2, cz + half * display.facing[0]);
+  const facing = new Vector3(...display.facing);
+  const right = new Vector3(0, 1, 0).cross(facing).normalize();
+  const up = facing.clone().cross(right);
+  const corner = new Vector3(...display.centre)
+    .addScaledVector(right, -display.width / 2)
+    .addScaledVector(up, display.height / 2);
   corner.project(camera);
 
   const box = (await page.getByRole("dialog", { name }).boundingBox())!;
@@ -150,11 +156,9 @@ async function expectOnGlass(page: Page, name: string, screen: "pc" | "tv") {
   expect(box.y).toBeCloseTo(((1 - corner.y) / 2) * height, 0);
 }
 
-test("clicking the chair brings you to the monitor, with the content on its glass", async ({ page }) => {
+test("the monitor's content sits on its glass, also after resizing", async ({ page }) => {
   await openRoom(page);
-  await hover(page, HEADREST);
-  await expect(label(page)).toHaveText("Sit at the desk");
-  await click(page, HEADREST);
+  await click(page, MONITOR);
   await expect(page.getByRole("dialog", { name: "Computer" })).toBeVisible();
   await expectOnGlass(page, "Computer", "pc");
 
@@ -164,6 +168,82 @@ test("clicking the chair brings you to the monitor, with the content on its glas
   // Clicking beside the monitor leaves.
   await page.mouse.click(20, 680);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+/** Where a point appears on screen while sitting at the desk. */
+function fromChair(page: Page, point: Point) {
+  const { width, height } = page.viewportSize()!;
+  const view = viewOf("desk", width, height);
+  const camera = new PerspectiveCamera(FOV, width / height, 0.1);
+  camera.position.set(...view.position);
+  camera.lookAt(...view.target);
+  camera.updateMatrixWorld();
+  const { x, y } = new Vector3(...point).project(camera);
+  return { x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height };
+}
+
+/** The outermost points that must be in view from the chair. */
+const DESK_EXTENT: Point[] = [
+  [PAPER.x - 0.13, PAPER.y, PAPER.z + 0.17],
+  [PHONE.x + 0.07, PHONE.y, PHONE.z + 0.1],
+  [PC.x - DISPLAYS.pc.width / 2, PC.y + DISPLAYS.pc.height / 2, PC.z],
+  [PC.x + DISPLAYS.pc.width / 2, PC.y + DISPLAYS.pc.height / 2, PC.z],
+];
+
+test("the chair shows the whole desk, and the monitor can be focused from there", async ({ page }) => {
+  await openRoom(page);
+  await hover(page, HEADREST);
+  await expect(label(page)).toHaveText("Sit at the desk");
+  await click(page, HEADREST);
+
+  const standUp = page.getByRole("button", { name: "Back to the room" });
+  await expect(standUp).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  for (const [point, name] of [[SHEET, "Resume"], [HANDSET, "Contact"], [MONITOR, "About me"]] as const) {
+    const { x, y } = fromChair(page, point);
+    await page.mouse.move(x - 2, y);
+    await page.mouse.move(x, y);
+    await expect(label(page)).toHaveText(name);
+  }
+
+  const monitor = fromChair(page, MONITOR);
+  await page.mouse.click(monitor.x, monitor.y);
+  await page.getByRole("dialog", { name: "Computer" }).getByRole("button", { name: "Back to the desk" }).click();
+
+  // Back in the chair, then back to the room.
+  await expect(standUp).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(standUp).toHaveCount(0);
+  await expect(async () => {
+    await hover(page, HEADREST);
+    await expect(label(page)).toHaveText("Sit at the desk", { timeout: 500 });
+  }).toPass();
+});
+
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 780 }]) {
+  test(`the resume, phone and monitor all fit from the chair at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    for (const point of DESK_EXTENT) {
+      const { x, y } = fromChair(page, point);
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(viewport.width);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(viewport.height);
+    }
+  });
+}
+test("keys on the keyboard light up while the visitor holds them", async ({ page }) => {
+  await openRoom(page);
+  const canvas = page.locator("canvas");
+
+  await page.keyboard.down("g");
+  await page.keyboard.down("Shift");
+  await expect(canvas).toHaveAttribute("data-lit-keys", "KeyG ShiftLeft");
+  await page.keyboard.up("Shift");
+  await expect(canvas).toHaveAttribute("data-lit-keys", "KeyG");
+  await page.keyboard.up("g");
+  await expect(canvas).toHaveAttribute("data-lit-keys", "");
 });
 
 test("the TV shows the same skills and experience as the text version", async ({ page }) => {
@@ -181,26 +261,71 @@ test("the TV shows the same skills and experience as the text version", async ({
   await expect(panel).toHaveCount(0);
 });
 
-test("the phone shows the contact links", async ({ page }) => {
-  await openRoom(page);
-  await click(page, HANDSET);
+/** Sits down by clicking something on the desk. */
+async function sit(page: Page, point: Point = HEADREST) {
+  await click(page, point);
+  await expect(page.getByRole("button", { name: "Back to the room" })).toBeVisible();
+}
 
-  const panel = page.getByRole("dialog", { name: "Contact" });
-  for (const href of [`mailto:${profile.email}`, profile.linkedin, profile.github]) {
-    await expect(panel.locator(`a[href="${href}"]`)).toBeVisible();
+async function clickFromChair(page: Page, point: Point) {
+  const { x, y } = fromChair(page, point);
+  await page.mouse.move(x - 2, y);
+  await page.mouse.move(x, y);
+  await expect(label(page)).toBeVisible();
+  await page.mouse.click(x, y);
+}
+
+test("anything on the desk except the monitor leads to the chair first", async ({ page, context }) => {
+  const opened: string[] = [];
+  context.on("request", (request) => opened.push(request.url()));
+  await openRoom(page);
+
+  for (const point of [KEYBOARD, MOUSE, TOWER, SHEET, HANDSET]) {
+    await sit(page, point);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Back to the room" })).toHaveCount(0);
+    await page.waitForTimeout(300);
   }
-  await panel.getByRole("button", { name: "Close" }).click();
-  await expect(panel).toHaveCount(0);
+  expect(opened.filter((url) => url.endsWith(profile.resume))).toEqual([]);
+
+  // Once seated, the keyboard is just a keyboard.
+  await sit(page);
+  const { x, y } = fromChair(page, KEYBOARD);
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(300);
+  await expect(label(page)).toHaveCount(0);
 });
 
+test("the phone shows an app icon for each contact link", async ({ page }) => {
+  await openRoom(page);
+  await sit(page);
+  await clickFromChair(page, HANDSET);
+
+  const screen = page.getByRole("dialog", { name: "Contact" });
+  await expect(screen).toBeVisible();
+  await expectOnGlass(page, "Contact", "phone");
+  for (const [name, href] of [
+    ["Mail", `mailto:${profile.email}`],
+    ["LinkedIn", profile.linkedin],
+    ["GitHub", profile.github],
+  ]) {
+    const app = screen.getByRole("link", { name });
+    await expect(app).toHaveAttribute("href", href);
+    await expect(app.locator("svg")).toBeVisible();
+  }
+  await screen.getByRole("button", { name: "Back to the desk" }).click();
+  await expect(screen).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Back to the room" })).toBeVisible();
+});
 test("the paper opens the resume in a new tab", async ({ page, context }) => {
   await openRoom(page);
+  await sit(page);
   const request = context.waitForEvent("request", (r) => r.url().endsWith(profile.resume));
-  await click(page, SHEET);
+  await clickFromChair(page, SHEET);
   await request;
   await expect(page).toHaveURL(/\/$/);
 });
-
 test("a shelf item opens its case study", async ({ page }) => {
   await openRoom(page);
   await turnBy(page, FACE_SHELF);
@@ -231,15 +356,15 @@ test("scrolling zooms in, up to a limit", async ({ page }) => {
 test("without reduced motion the camera still arrives and opens the panel", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openRoom(page);
-  await click(page, HANDSET);
-  await expect(page.getByRole("dialog", { name: "Contact" })).toBeVisible();
+  await click(page, MONITOR);
+  await expect(page.getByRole("dialog", { name: "Computer" })).toBeVisible();
 });
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
-  async function tap(page: Page, point: Point) {
-    const { x, y } = onScreen(page, point);
+  async function tap(page: Page, point: Point, project: typeof onScreen | typeof fromChair = onScreen) {
+    const { x, y } = project(page, point);
     await page.touchscreen.tap(x, y);
   }
 
@@ -253,8 +378,13 @@ test.describe("on a phone", () => {
     await page.waitForTimeout(300);
     expect(requests.filter((url) => url.endsWith(profile.resume))).toEqual([]);
 
-    const request = context.waitForEvent("request", (r) => r.url().endsWith(profile.resume));
     await tap(page, SHEET);
+    await expect(page.getByRole("button", { name: "Back to the room" })).toBeVisible();
+
+    const request = context.waitForEvent("request", (r) => r.url().endsWith(profile.resume));
+    await tap(page, SHEET, fromChair);
+    await expect(label(page)).toHaveText("Resume");
+    await tap(page, SHEET, fromChair);
     await request;
   });
 

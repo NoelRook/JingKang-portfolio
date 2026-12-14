@@ -12,7 +12,8 @@ import { InteractionArea } from "./Interactive";
 import { FOV, type Screen } from "./layout";
 import { Lighting } from "./Lighting";
 import { MockDesktop } from "./MockDesktop";
-import { CloseButton, Panel } from "./Panel";
+import { StandUp } from "./OnScreen";
+import { PhoneScreen } from "./PhoneScreen";
 import { ProjectShelf } from "./ProjectShelf";
 import { Door, FairyLights, Floor } from "./Shell";
 import { useSingaporeDaytime } from "./singapore";
@@ -24,17 +25,25 @@ import { Window } from "./Window";
 export default function Room({ content }: { content: RoomContent }) {
   const router = useRouter();
   const daytime = useSingaporeDaytime();
-  /** What the visitor selected. Its panel opens once the camera gets there. */
-  const [screen, setScreen] = useState<Screen | null>(null);
+  /** Where the visitor has gone, latest last, so that leaving steps back one place. */
+  const [path, setPath] = useState<Screen[]>([]);
+  const screen = path.at(-1) ?? null;
+  /** Content opens once the camera gets there. */
   const [arrived, setArrived] = useState(false);
   const [pointing, setPointing] = useState(false);
 
   const arrive = useCallback(() => setArrived(true), []);
   const open = arrived ? screen : null;
 
+  function go(next: Screen) {
+    if (next === screen) return;
+    setArrived(false);
+    setPath([...path, next]);
+  }
+
   const close = useCallback(() => {
     setArrived(false);
-    setScreen(null);
+    setPath((current) => current.slice(0, -1));
   }, []);
 
   return (
@@ -43,7 +52,7 @@ export default function Room({ content }: { content: RoomContent }) {
       <Canvas camera={{ fov: FOV }} dpr={[1, 2]} shadows="percentage">
         <color attach="background" args={[COLOURS.background]} />
         <Lighting daytime={daytime} />
-        <InteractionArea enabled={screen === null} onActiveChange={setPointing}>
+        <InteractionArea enabled={screen === null || open === "desk"} onActiveChange={setPointing}>
           <Floor />
           <Wall side="window">
             <Window daytime={daytime} />
@@ -54,25 +63,31 @@ export default function Room({ content }: { content: RoomContent }) {
             <DoorWallItems />
           </Wall>
           <Wall side="tv">
-            <TvWallItems onOpen={() => setScreen("tv")} />
+            <TvWallItems onOpen={() => go("tv")} />
           </Wall>
           <Wall side="shelf">
             <ProjectShelf projects={content.projects} onOpen={(slug) => router.push(`/projects/${slug}`)} />
           </Wall>
-          <DeskArea onOpen={setScreen} onResume={() => window.open(content.resume, "_blank", "noopener")} />
+          <DeskArea
+            about={content.aboutText}
+            seated={screen === "desk"}
+            onOpen={go}
+            onResume={() => window.open(content.resume, "_blank", "noopener")}
+          />
           <Purifier />
         </InteractionArea>
         <CameraRig screen={screen} onArrive={arrive} />
       </Canvas>
 
-      {open === "pc" && <MockDesktop content={content} onClose={close} />}
-      {open === "tv" && <TvScreen onClose={close}>{content.skills}</TvScreen>}      {open === "phone" && (
-        <Panel title="Contact" className="max-w-xs rounded-[2rem] border-8 border-[#3d3a3f] bg-cream p-6" onClose={close}>
-          <h2 className="mb-4 text-2xl font-bold">Contact</h2>
-          {content.contact}
-          <CloseButton label="Close" className="mt-6" />
-        </Panel>
+      {open === "desk" && <StandUp onClose={close} />}
+      {open === "pc" && (
+        <MockDesktop
+          content={content}
+          leaveLabel={path.length > 1 ? "Back to the desk" : "Back to the room"}
+          onClose={close}
+        />
       )}
+      {open === "tv" && <TvScreen onClose={close}>{content.skills}</TvScreen>}      {open === "phone" && <PhoneScreen links={content.links} onClose={close} />}
     </div>
   );
 }
