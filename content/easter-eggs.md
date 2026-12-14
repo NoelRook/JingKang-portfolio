@@ -10,7 +10,7 @@ helmet:
   line: A nod to Halo, one of the games I love.
 cat:
   title: Trusty companion
-  line: A nod to Monster Hunter. Every good hunt needs a small friend in a big hat.
+  line: A nod to Monster Hunter. Every good hunt needs a small friend with a big sword.
 ---
 
 Each item hidden in the room shows its title and line when a visitor finds it. Only the lines between the `---` marks are used.
