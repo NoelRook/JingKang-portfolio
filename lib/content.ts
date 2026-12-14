@@ -29,6 +29,13 @@ export interface Profile {
   resume: string;
 }
 
+export const EGG_IDS = ["watch", "shoes", "helmet", "cat"] as const;
+export type EggId = (typeof EGG_IDS)[number];
+export interface EggText {
+  title: string;
+  line: string;
+}
+
 const SECTIONS = ["Problem", "Approach", "Result"] as const;
 const RESUME = "/resume.pdf";
 
@@ -190,4 +197,17 @@ export function getProfile(root = process.cwd()): Profile {
     github: link(contact, "github", contactFile) ?? fail(contactFile, 'missing "github"'),
     resume: RESUME,
   };
+}
+
+/** What the popup says for each item hidden in the room. */
+export function getEggs(root = process.cwd()): Record<EggId, EggText> {
+  const file = "content/easter-eggs.md";
+  const { data } = read(root, file);
+  const entries = EGG_IDS.map((id) => {
+    const egg = data[id];
+    if (typeof egg !== "object" || egg === null) fail(file, `missing "${id}" with a title and line`);
+    const where = `${file} (${id})`;
+    return [id, { title: text(egg as Data, "title", where), line: text(egg as Data, "line", where) }];
+  });
+  return Object.fromEntries(entries);
 }

@@ -2,21 +2,26 @@
 
 import { Canvas } from "@react-three/fiber";
 import { useState } from "react";
+import type { EggId } from "@/lib/content";
 import { CameraRig } from "./CameraRig";
 import type { RoomContent } from "./content";
 import { DeskArea } from "./DeskArea";
 import { COLOURS } from "./dimensions";
 import { DoorWallItems } from "./DoorWallItems";
+import { EggPopup, type Found } from "./EggPopup";
+import { HiddenItems } from "./HiddenItems";
 import { InteractionArea } from "./Interactive";
 import { FOV, projectIndex, type Screen } from "./layout";
 import { Lighting } from "./Lighting";
 import { MockDesktop } from "./MockDesktop";
+import { MuteButton } from "./MuteButton";
 import { StandUp } from "./OnScreen";
 import { PhoneScreen } from "./PhoneScreen";
 import { ProjectPopup } from "./ProjectPopup";
 import { ProjectShelf } from "./ProjectShelf";
 import { Door, FairyLights, Floor } from "./Shell";
 import { useSingaporeDaytime } from "./singapore";
+import { play } from "./sound";
 import { TvScreen } from "./TvScreen";
 import { Purifier, TvWallItems } from "./TvSide";
 import { Wall } from "./Wall";
@@ -30,12 +35,14 @@ export default function Room({ content }: { content: RoomContent }) {
   /** Content opens once the camera gets there. */
   const [arrived, setArrived] = useState(false);
   const [pointing, setPointing] = useState(false);
+  const [found, setFound] = useState<Found | null>(null);
 
   const open = arrived ? screen : null;
   const project = projectIndex(screen);
 
   function go(next: Screen) {
     if (next === screen) return;
+    play("open");
     setArrived(false);
     // The desk and the shelf are always one step from the room.
     setPath(next === "desk" || next === "shelf" ? [next] : [...path, next]);
@@ -44,6 +51,11 @@ export default function Room({ content }: { content: RoomContent }) {
   function close() {
     setArrived(false);
     setPath((current) => current.slice(0, -1));
+  }
+
+  function find(id: EggId) {
+    // The count makes finding the same item again start its note afresh.
+    setFound((previous) => ({ text: content.eggs[id], count: (previous?.count ?? 0) + 1 }));
   }
 
   return (
@@ -61,9 +73,11 @@ export default function Room({ content }: { content: RoomContent }) {
           <Wall side="door">
             <Door />
             <DoorWallItems />
+            <HiddenItems wall="door" onFound={find} />
           </Wall>
           <Wall side="tv">
             <TvWallItems onOpen={() => go("tv")} />
+            <HiddenItems wall="tv" onFound={find} />
           </Wall>
           <Wall side="shelf">
             <ProjectShelf
@@ -78,13 +92,19 @@ export default function Room({ content }: { content: RoomContent }) {
             seated={screen === "desk"}
             chairAside={screen === "shelf" || project !== null}
             onOpen={go}
-            onResume={() => window.open(content.resume, "_blank", "noopener")}
+            onResume={() => {
+              play("open");
+              window.open(content.resume, "_blank", "noopener");
+            }}
           />
           <Purifier />
+          <HiddenItems onFound={find} />
         </InteractionArea>
         <CameraRig screen={screen} projectCount={content.projects.length} onArrive={() => setArrived(true)} />
       </Canvas>
 
+      <MuteButton />
+      <EggPopup found={found} onChange={setFound} />
       {(open === "desk" || open === "shelf") && <StandUp onClose={close} />}
       {open === "pc" && (
         <MockDesktop

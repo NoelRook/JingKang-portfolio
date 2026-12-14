@@ -65,8 +65,9 @@ export function TvWallItems({ onOpen }: { onOpen: () => void }) {
           {[-0.8, -0.4, 0, 0.4, 0.8].map((z) => (
             <Box key={z} position={[0, 0, z]} size={[0.32, 0.72, 0.035]} colour={COLOURS.wood} />
           ))}
+          {/* Clicks pass through the glass. */}
           {[-0.6, -0.2, 0.2, 0.6].map((z) => (
-            <Box key={z} position={[0.155, 0, z]} size={[0.008, 0.68, 0.36]} colour="#d8ecf0" opacity={0.22} />
+            <Box key={z} position={[0.155, 0, z]} size={[0.008, 0.68, 0.36]} colour="#d8ecf0" opacity={0.22} raycast={() => null} />
           ))}
           <Suspense fallback={null}>
             {DISPLAY.map(([name, y, z, size]) => (

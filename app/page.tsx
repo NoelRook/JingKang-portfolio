@@ -5,7 +5,7 @@ import { PageShell } from "@/components/PageShell";
 import { ProjectDetails } from "@/components/ProjectDetails";
 import { RoomGate } from "@/components/room/RoomGate";
 import { TextContent } from "@/components/TextContent";
-import { getProfile, getProjects } from "@/lib/content";
+import { getEggs, getProfile, getProjects } from "@/lib/content";
 
 export default function Home() {
   const profile = getProfile();
@@ -41,6 +41,7 @@ export default function Home() {
           contact: <ContactLinks {...profile} />,
           links: { email: profile.email, linkedin: profile.linkedin, github: profile.github },
           resume: profile.resume,
+          eggs: getEggs(),
         }}
         fallback={textVersion}
       />

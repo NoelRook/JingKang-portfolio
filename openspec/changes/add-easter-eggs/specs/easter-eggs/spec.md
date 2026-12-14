@@ -6,11 +6,11 @@ Shows the owner's hobbies through hidden items in the room that respond when a v
 
 ## ADDED Requirements
 
-### Requirement: Five hidden items
-The room SHALL contain a sports watch, climbing shoes, a visor helmet, a cat in a hat and a little bench. They SHALL NOT be highlighted or labelled on hover or otherwise.
+### Requirement: Hidden items
+The room SHALL contain a sports watch, climbing shoes, a visor helmet and a cat in a hat. They SHALL NOT be highlighted or labelled on hover or otherwise.
 
 #### Scenario: Hovering over an item
-- **WHEN** the pointer moves over one of the five items
+- **WHEN** the pointer moves over one of the items
 - **THEN** no highlight or name appears
 
 ### Requirement: Found response
@@ -30,10 +30,3 @@ The popup SHALL disappear on its own, be closable sooner, and not stop the visit
 #### Scenario: Ignoring the popup
 - **WHEN** a visitor keeps rotating the room after finding an item
 - **THEN** the room responds and the popup later disappears
-
-### Requirement: Original designs
-The items and sounds MUST NOT copy characters, gear, artwork or audio from games or platforms.
-
-#### Scenario: Reviewing an item
-- **WHEN** an item or sound is added
-- **THEN** its recorded source shows it is original or licensed, and not taken from a game or platform

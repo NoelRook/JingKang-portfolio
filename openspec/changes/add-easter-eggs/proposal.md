@@ -8,12 +8,12 @@ Depends on `add-explorable-room`.
 
 ## What Changes
 
-- Five hidden items: a sports watch (running), climbing shoes (bouldering), a visor helmet (nod to Halo), a cat in a hat (nod to Monster Hunter) and a little bench (nod to Hollow Knight).
+- Four hidden items: a sports watch (running), climbing shoes (bouldering), a visor helmet (nod to Halo) and a cat in a hat (nod to Monster Hunter).
 - Finding one plays a small animation and an achievement sound, and shows a popup about the hobby.
 - Click sounds for the main room objects.
 - A mute button.
 
-Out of scope: a found counter, background music, characters or assets copied from games.
+Out of scope: a found counter, background music.
 
 ## Capabilities
 

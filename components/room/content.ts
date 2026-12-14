@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { EggId, EggText } from "@/lib/content";
 
 export interface RoomProject {
   slug: string;
@@ -20,4 +21,5 @@ export interface RoomContent {
   contact: ReactNode;
   links: { email: string; linkedin: string; github: string };
   resume: string;
+  eggs: Record<EggId, EggText>;
 }

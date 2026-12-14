@@ -27,6 +27,14 @@ function isVisible(object: Object3D | null): boolean {
   return object === null || (object.visible && isVisible(object.parent));
 }
 
+/** Whether this is a real click on something in view, and not the end of a drag. */
+export function isClick(event: ThreeEvent<MouseEvent>) {
+  return event.delta <= DRAG && isVisible(event.object);
+}
+
+/** Whether objects in the room can be selected at the moment. */
+export const useInteractionEnabled = () => useContext(InteractionContext).enabled;
+
 /**
  * Wraps the whole room. Ordinary furniture blocks whatever is behind it and
  * clears the highlight.

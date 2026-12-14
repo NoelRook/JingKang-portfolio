@@ -79,6 +79,13 @@ export function TextContent() {
       <Section id="contact">
         <ContactLinks {...profile} />
       </Section>
+
+      <footer className="mt-12 border-t border-line pt-4 text-sm text-muted">
+        Credit: the climbing shoes in the 3D room are based on{" "}
+        <a href="https://sketchfab.com/3d-models/climbing-shoe-a13e05f2475d4f89ae7fbbbeb1859e85">Climbing Shoe</a> by{" "}
+        <a href="https://sketchfab.com/KuvanTarkkaSolutions">Jari-Pekka</a>, licensed under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The model was simplified and mirrored.
+      </footer>
     </>
   );
 }
