@@ -5,6 +5,7 @@ import { Suspense, useMemo, useRef } from "react";
 import { MathUtils, type Group } from "three";
 import { Box } from "./Box";
 import { drawDesktop } from "./desktop";
+import { DeskLamp } from "./DeskLamp";
 import { COLOURS, DESK_TOP } from "./dimensions";
 import { DropIn } from "./DropIn";
 import { HitArea, Interactive } from "./Interactive";
@@ -41,7 +42,7 @@ function DeskItems() {
           <Model name="cabinet_medium" position={[-1.05, 0, DESK_Z]} scale={[0.46, 0.62, 0.48]} />
         </DropIn>
         <DropIn name="lamp" delay={0.9}>
-          <Model name="lamp_table" position={[-1.2, DESK_TOP, DESK_Z - 0.04]} scale={0.42} />
+          <DeskLamp />
         </DropIn>
       </Suspense>
       <DropIn name="keyboard" delay={0.56}>

@@ -81,10 +81,13 @@ export function TextContent() {
       </Section>
 
       <footer className="mt-12 border-t border-line pt-4 text-sm text-muted">
-        Credit: the climbing shoes in the 3D room are based on{" "}
+        Credits: two objects in the 3D room are based on{" "}
         <a href="https://sketchfab.com/3d-models/climbing-shoe-a13e05f2475d4f89ae7fbbbeb1859e85">Climbing Shoe</a> by{" "}
-        <a href="https://sketchfab.com/KuvanTarkkaSolutions">Jari-Pekka</a>, licensed under{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The model was simplified and mirrored.
+        <a href="https://sketchfab.com/KuvanTarkkaSolutions">Jari-Pekka</a> and{" "}
+        <a href="https://sketchfab.com/3d-models/desk-lamp-d86864e31eac4042a986c39bbc59dc87">Desk Lamp</a> by{" "}
+        <a href="https://sketchfab.com/stamvrahnos">stamvrahnos</a>, both licensed under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Both were simplified, and the shoe was
+        mirrored to make a pair.
       </footer>
     </>
   );

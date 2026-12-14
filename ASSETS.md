@@ -17,6 +17,9 @@ Approved by the owner on 14 December 2026.
 | Climbing Shoe, `public/models/climbing-shoe.glb` | Jari-Pekka (KuvanTarkkaSolutions) | CC BY 4.0. **Credit required**, shown at the foot of `/text` | https://sketchfab.com/3d-models/climbing-shoe-a13e05f2475d4f89ae7fbbbeb1859e85 | Reduced from about 44,500 to 4,500 faces, smaller texture, lit by the room, mirrored to make a pair |
 | Master Chief helmet (Halo), `public/models/helmet.glb` | **Unknown, to be filled in** | **Unknown, to be checked before publishing** | Supplied by the owner as `new helmet.glb`, originally from Sketchfab | Reduced from about 223,600 to 13,400 faces, smaller textures, no longer metallic |
 | Palico with sword (Monster Hunter), `public/models/cat.glb` | **Unknown, to be filled in** | **Unknown, to be checked before publishing** | Supplied by the owner as `new cat.glb`, originally from Sketchfab | Reduced from about 77,900 to 15,600 faces, smaller textures, no longer metallic, base separated from the cat |
+| Desk Lamp, `public/models/desk-lamp.glb` | stamvrahnos | CC BY 4.0. **Credit required**, shown at the foot of `/text` | https://sketchfab.com/3d-models/desk-lamp-d86864e31eac4042a986c39bbc59dc87 | Reduced from about 300,000 to 13,600 faces, spring coils replaced by rods |
+
+Original downloads are kept in `assets/source-models/`, which is not in Git: they are large, and some may not be published. Only the files in `public/models/` are used by the site.
 
 ## Files in use
 
@@ -26,7 +29,6 @@ In `public/models/kaykit/`, unmodified, with the pack's `LICENSE.txt`:
 |---|---|
 | `table_medium_long` | desk (scaled to fit) |
 | `cabinet_medium` | drawers under the desk |
-| `lamp_table` | desk lamp |
 | `rug_oval_A` | rug |
 | `book_set`, `book_single`, `cactus_small_A`, `cactus_small_B` | decoration on the project shelf and in the glass cabinet |
 | `furniturebits_texture.png` | colours for all of the above |

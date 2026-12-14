@@ -40,6 +40,15 @@ export const DESK_Z = -1.42;
 export const PC = { x: 0.25, y: DESK_TOP + 0.37, z: DESK_Z - 0.08 } as const;
 export const TV = { x: -ROOM.width / 2 + 0.04, y: 1.15, z: -0.1 } as const;
 export const PAPER = { x: -0.2, y: DESK_TOP, z: DESK_Z + 0.12 } as const;
+/** The middle of the lamp's base, and how its file is turned and scaled. */
+export const LAMP = { x: -1.25, y: DESK_TOP, z: DESK_Z + 0.02, turn: -1.9, size: 0.115 } as const;
+/** The lamp's bulb, where its light comes from: ahead of the base and above it, in the lamp's own units. */
+export const BULB: Point = [
+  LAMP.x - Math.sin(LAMP.turn) * 1.55 * LAMP.size,
+  LAMP.y + 2.75 * LAMP.size,
+  LAMP.z - Math.cos(LAMP.turn) * 1.55 * LAMP.size,
+];
+
 /** Leaning back on a stand. `turn` and `tilt` are in radians, and y is its middle. */
 export const PHONE = { x: 0.75, y: DESK_TOP + 0.075, z: DESK_Z + 0.14, turn: -0.25, tilt: 0.7, thickness: 0.014 } as const;
 const PHONE_FACING: Point = [

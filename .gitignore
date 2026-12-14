@@ -40,6 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# original 3D downloads (see ASSETS.md)
+/assets/source-models/
+/*.glb
+
 # browser tests
 /test-results/
 /playwright-report/
