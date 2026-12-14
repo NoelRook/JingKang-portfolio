@@ -11,11 +11,13 @@ import {
   PAPER,
   PC,
   PHONE,
+  projectPoint,
   SHELF,
   TARGET,
   TV,
   type Display,
   type Point,
+  type Screen,
   viewOf,
 } from "../../components/room/layout";
 import { getProfile, getProjects } from "../../lib/content";
@@ -170,10 +172,10 @@ test("the monitor's content sits on its glass, also after resizing", async ({ pa
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-/** Where a point appears on screen while sitting at the desk. */
-function fromChair(page: Page, point: Point) {
+/** Where a point appears on screen from one of the places the camera stops. */
+function fromScreen(page: Page, screen: Screen, point: Point) {
   const { width, height } = page.viewportSize()!;
-  const view = viewOf("desk", width, height);
+  const view = viewOf(screen, width, height, projects.length);
   const camera = new PerspectiveCamera(FOV, width / height, 0.1);
   camera.position.set(...view.position);
   camera.lookAt(...view.target);
@@ -181,6 +183,9 @@ function fromChair(page: Page, point: Point) {
   const { x, y } = new Vector3(...point).project(camera);
   return { x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height };
 }
+
+/** Where a point appears while sitting at the desk. */
+const fromChair = (page: Page, point: Point) => fromScreen(page, "desk", point);
 
 /** The outermost points that must be in view from the chair. */
 const DESK_EXTENT: Point[] = [
@@ -326,15 +331,119 @@ test("the paper opens the resume in a new tab", async ({ page, context }) => {
   await request;
   await expect(page).toHaveURL(/\/$/);
 });
-test("a shelf item opens its case study", async ({ page }) => {
+/** Where a project's cover appears once the camera has moved to it. */
+function coverOnScreen(index: number, viewport: { width: number; height: number }) {
+  const { width, height } = viewport;
+  const view = viewOf(`project-${index}`, width, height, projects.length);
+  const camera = new PerspectiveCamera(FOV, width / height, 0.1);
+  camera.position.set(...view.position);
+  camera.lookAt(...view.target);
+  camera.updateMatrixWorld();
+  const [x, y, z] = projectPoint(index, projects.length);
+  const corners = [-1, 1].map((side) => {
+    const corner = new Vector3(x, y - (side * size.height) / 2, z + (side * size.width) / 2).project(camera);
+    return { x: ((corner.x + 1) / 2) * width, y: ((1 - corner.y) / 2) * height };
+  });
+  return { left: corners[0].x, top: corners[0].y, right: corners[1].x, bottom: corners[1].y };
+}
+
+const backToRoom = (page: Page) => page.getByRole("button", { name: "Back to the room" });
+
+test("the shelf shows every project, and each opens without leaving the room", async ({ page }) => {
   await openRoom(page);
+  await page.locator("canvas").evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
   await turnBy(page, FACE_SHELF);
-  await hover(page, FIRST_PROJECT, FACE_SHELF);
-  await expect(label(page)).toHaveText(projects[0].title);
-  await click(page, FIRST_PROJECT, FACE_SHELF);
-  await expect(page).toHaveURL(new RegExp(`/projects/${projects[0].slug}$`));
+
+  // The shelf itself, then a project on it, both lead to the whole shelf first.
+  const board: Point = [ROOM.width / 2 - SHELF.depth, SHELF.height - 0.02, SHELF.centreZ - 0.3];
+  for (const [point, name] of [[board, "My projects"], [FIRST_PROJECT, projects[0].title]] as const) {
+    await hover(page, point, FACE_SHELF);
+    await expect(label(page)).toHaveText(name);
+    await click(page, point, FACE_SHELF);
+    await expect(backToRoom(page)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    if (name === "My projects") {
+      await page.keyboard.press("Escape");
+      await expect(backToRoom(page)).toHaveCount(0);
+      await page.waitForTimeout(300);
+    }
+  }
+
+  for (const index of [0, projects.length - 1]) {
+    const { title, slug } = projects[index];
+    const { x, y } = fromScreen(page, "shelf", projectPoint(index, projects.length));
+    await page.mouse.move(x - 2, y);
+    await page.mouse.move(x, y);
+    await expect(label(page)).toHaveText(title);
+    await page.mouse.click(x, y);
+
+    const popup = page.getByRole("dialog", { name: title });
+    await expect(popup.getByRole("heading", { level: 2, name: title })).toBeVisible();
+    for (const name of ["Problem", "Approach", "Result"]) {
+      await expect(popup.getByRole("heading", { level: 3, name })).toBeAttached();
+    }
+    await expect(popup.getByRole("link", { name: /Open as a page/ })).toHaveAttribute("href", `/projects/${slug}`);
+    await popup.getByRole("button", { name: "Close" }).click();
+    await expect(popup).toHaveCount(0);
+    // Closing returns to the shelf, ready to pick another.
+    await expect(backToRoom(page)).toBeVisible();
+    await page.waitForTimeout(300);
+  }
+
+  await backToRoom(page).click();
+  await expect(backToRoom(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("canvas")).toHaveAttribute("data-same", "yes");
 });
 
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 768, height: 1024 }, { width: 390, height: 780 }]) {
+  test(`every project fits in the shelf view at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    projects.forEach((_, index) => {
+      const [x, y, z] = projectPoint(index, projects.length);
+      for (const side of [-1, 1]) {
+        const corner = fromScreen(page, "shelf", [x, y + (side * size.height) / 2, z + (side * size.width) / 2]);
+        expect(corner.x).toBeGreaterThan(0);
+        expect(corner.x).toBeLessThan(viewport.width);
+        expect(corner.y).toBeGreaterThan(0);
+        expect(corner.y).toBeLessThan(viewport.height);
+      }
+    });
+  });
+}
+test("a project chosen on the monitor opens the same way and returns to the monitor", async ({ page }) => {
+  await openRoom(page);
+  await click(page, MONITOR);
+  const desktop = page.getByRole("dialog", { name: "Computer" });
+  await desktop.getByRole("button", { name: "Projects" }).click();
+  const last = projects.at(-1)!;
+  await desktop.getByRole("link", { name: last.title }).click();
+
+  const popup = page.getByRole("dialog", { name: last.title });
+  await expect(popup).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(desktop).toBeVisible();
+});
+
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 780 }]) {
+  test(`the popup leaves every cover in view at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openRoom(page);
+    await click(page, MONITOR);
+    await page.getByRole("button", { name: "Projects" }).click();
+    await page.getByRole("link", { name: projects[0].title }).click();
+    const box = (await page.getByRole("dialog", { name: projects[0].title }).boundingBox())!;
+
+    projects.forEach((_, index) => {
+      const cover = coverOnScreen(index, viewport);
+      expect(cover.left).toBeGreaterThanOrEqual(0);
+      expect(cover.top).toBeGreaterThanOrEqual(0);
+      // Clear of the popup on one side or the other.
+      expect(cover.right <= box.x || cover.bottom <= box.y).toBe(true);
+    });
+  });
+}
 test("objects on a hidden wall cannot be selected", async ({ page }) => {
   await openRoom(page);
   await turnBy(page, FACE_SHELF);

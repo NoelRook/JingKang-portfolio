@@ -1,6 +1,8 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Suspense, useMemo, useRef } from "react";
+import { MathUtils, type Group } from "three";
 import { Box } from "./Box";
 import { drawDesktop } from "./desktop";
 import { COLOURS, DESK_TOP } from "./dimensions";
@@ -11,6 +13,7 @@ import { Keyboard } from "./Keyboard";
 import { Model } from "./Model";
 import { drawPhone } from "./phone";
 import { OfficeChair } from "./OfficeChair";
+import { useReducedMotion } from "./useReducedMotion";
 
 /** The monitor, always showing the desktop that opens on it. */
 function Monitor({ about }: { about: string }) {
@@ -111,6 +114,27 @@ function Phone({ onOpen }: { onOpen: () => void }) {
     </DropIn>
   );
 }
+/** The chair, which rolls out of the way while the shelf is in view. */
+function Chair({ aside }: { aside: boolean }) {
+  const chair = useRef<Group>(null);
+  const reducedMotion = useReducedMotion();
+
+  useFrame((_, delta) => {
+    if (!chair.current) return;
+    const [x, z] = aside ? [-1.15, 1.25] : [0.74, -0.68];
+    const { position } = chair.current;
+    const step = Math.min(delta, 0.05);
+    position.x = reducedMotion ? x : MathUtils.damp(position.x, x, 5, step);
+    position.z = reducedMotion ? z : MathUtils.damp(position.z, z, 5, step);
+  });
+
+  return (
+    <group ref={chair} position={[0.74, 0, -0.68]}>
+      <OfficeChair rotation={[0, 0.5, 0]} />
+    </group>
+  );
+}
+
 /**
  * From the room, everything here leads to the chair first, except the monitor.
  * Once seated, the paper and phone open.
@@ -118,11 +142,13 @@ function Phone({ onOpen }: { onOpen: () => void }) {
 export function DeskArea({
   about,
   seated,
+  chairAside,
   onOpen,
   onResume,
 }: {
   about: string;
   seated: boolean;
+  chairAside: boolean;
   onOpen: (screen: Screen) => void;
   onResume: () => void;
 }) {
@@ -148,7 +174,7 @@ export function DeskArea({
       <Phone onOpen={seated ? () => onOpen("phone") : sit} />
       <Interactive id="chair" name="Sit at the desk" label={[0.88, 1.45, -0.45]} disabled={seated} onOpen={sit}>
         <DropIn name="chair" delay={0.3}>
-          <OfficeChair position={[0.74, 0, -0.68]} rotation={[0, 0.5, 0]} />
+          <Chair aside={chairAside} />
         </DropIn>
       </Interactive>
     </>

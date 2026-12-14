@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ContactLinks } from "@/components/ContactLinks";
 import { Markdown } from "@/components/Markdown";
 import { PageShell } from "@/components/PageShell";
+import { ProjectDetails } from "@/components/ProjectDetails";
 import { RoomGate } from "@/components/room/RoomGate";
 import { TextContent } from "@/components/TextContent";
 import { getProfile, getProjects } from "@/lib/content";
@@ -27,7 +28,13 @@ export default function Home() {
       <RoomGate
         content={{
           title: profile.name,
-          projects: getProjects().map(({ slug, title, summary, cover }) => ({ slug, title, summary, cover })),
+          projects: getProjects().map((project) => ({
+            slug: project.slug,
+            title: project.title,
+            summary: project.summary,
+            cover: project.cover,
+            details: <ProjectDetails project={project} popup />,
+          })),
           about: <Markdown>{profile.about}</Markdown>,
           aboutText: profile.about,
           skills: <Markdown>{profile.skills}</Markdown>,

@@ -16,10 +16,12 @@ const ICON =
 export function MockDesktop({
   content,
   leaveLabel,
+  onProject,
   onClose,
 }: {
   content: RoomContent;
   leaveLabel: string;
+  onProject: (index: number) => void;
   onClose: () => void;
 }) {
   const [open, setOpen] = useState<WindowId | null>("about");
@@ -73,9 +75,19 @@ export function MockDesktop({
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {open === "projects" ? (
                   <ul className="space-y-3">
-                    {content.projects.map((project) => (
+                    {content.projects.map((project, index) => (
                       <li key={project.slug}>
-                        <Link href={`/projects/${project.slug}`}>{project.title}</Link>
+                        <Link
+                          href={`/projects/${project.slug}`}
+                          onClick={(event) => {
+                            // A plain click shows it on the shelf. Others, such as "open in new tab", use its page.
+                            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                            event.preventDefault();
+                            onProject(index);
+                          }}
+                        >
+                          {project.title}
+                        </Link>
                         <p className="text-sm">{project.summary}</p>
                       </li>
                     ))}

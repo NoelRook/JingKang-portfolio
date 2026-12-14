@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Matches WIDE in components/room/layout.ts. */
+@custom-variant wide (@media (min-aspect-ratio: 6 / 5));
+
 /* Warm, cozy palette to match the room that comes later. */
 @theme {
   --color-cream: #f7f0e3;

@@ -5,6 +5,8 @@ export interface RoomProject {
   title: string;
   summary: string;
   cover: string;
+  /** The write-up, for the popup. */
+  details: ReactNode;
 }
 
 /** What the room shows. Read from the same files as the text version. */

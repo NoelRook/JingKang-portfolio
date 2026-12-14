@@ -8,7 +8,7 @@ import type { RoomProject } from "./content";
 import { COLOURS, ROOM } from "./dimensions";
 import { DropIn } from "./DropIn";
 import { Interactive, useHighlight } from "./Interactive";
-import { arrangeShelf, BOARDS, SHELF } from "./layout";
+import { arrangeShelf, BOARDS, projectPoint, SHELF } from "./layout";
 import { Model } from "./Model";
 
 const THICKNESS = 0.05;
@@ -41,44 +41,85 @@ function Cover({ src, width, height }: { src: string; width: number; height: num
   return (
     <mesh position={[0, 0, THICKNESS / 2 + 0.001]}>
       <planeGeometry args={[width * 0.95, height * 0.92]} />
-      <meshStandardMaterial map={texture} roughness={0.6} emissive={highlighted ? COLOURS.highlight : "#000000"} />
+      {/* Lit a little from within, so that covers stay readable at night. */}
+      <meshStandardMaterial
+        map={texture}
+        roughness={0.6}
+        emissive="#ffffff"
+        emissiveMap={texture}
+        emissiveIntensity={highlighted ? 0.9 : 0.45}
+      />
     </mesh>
   );
 }
 
 /**
  * An open shelf with no back panel, standing where the fold-away bed is in the
- * real room. Adding a project file adds an item.
+ * real room. Adding a project file adds an item. From the room, everything on
+ * it leads to the view of the whole shelf; from there, each project opens.
  */
-export function ProjectShelf({ projects, onOpen }: { projects: RoomProject[]; onOpen: (slug: string) => void }) {
-  const { size, items, free } = useMemo(() => arrangeShelf(projects.length), [projects.length]);
+export function ProjectShelf({
+  projects,
+  browsing,
+  onBrowse,
+  onOpen,
+}: {
+  projects: RoomProject[];
+  browsing: boolean;
+  onBrowse: () => void;
+  onOpen: (index: number) => void;
+}) {
+  const { size, free } = useMemo(() => arrangeShelf(projects.length), [projects.length]);
   const x = ROOM.width / 2 - SHELF.depth / 2;
 
   return (
     <>
-      <DropIn name="shelf" delay={0.45}>
-        <group position={[x, 0, SHELF.centreZ]}>
-          {[-SHELF.length / 2, 0, SHELF.length / 2].map((z) => (
-            <Box key={z} position={[0, SHELF.height / 2, z]} size={[SHELF.depth, SHELF.height, 0.04]} colour={COLOURS.wood} />
-          ))}
-          {[...BOARDS, SHELF.height].map((top) => (
-            <Box key={top} position={[0, top - 0.02, 0]} size={[SHELF.depth, 0.04, SHELF.length]} colour={COLOURS.wood} />
-          ))}
-        </group>
-      </DropIn>
+      <Interactive
+        id="shelf"
+        name="My projects"
+        label={[x - 0.2, SHELF.height + 0.12, SHELF.centreZ]}
+        disabled={browsing}
+        onOpen={onBrowse}
+      >
+        <DropIn name="shelf" delay={0.45}>
+          <group position={[x, 0, SHELF.centreZ]}>
+            {[-SHELF.length / 2, 0, SHELF.length / 2].map((z) => (
+              <Box key={z} position={[0, SHELF.height / 2, z]} size={[SHELF.depth, SHELF.height, 0.04]} colour={COLOURS.wood} />
+            ))}
+            {[...BOARDS, SHELF.height].map((top) => (
+              <Box key={top} position={[0, top - 0.02, 0]} size={[SHELF.depth, 0.04, SHELF.length]} colour={COLOURS.wood} />
+            ))}
+          </group>
+        </DropIn>
+        <Suspense fallback={null}>
+          <DropIn name="shelf-decoration" delay={0.6}>
+            {free.map((place, i) => {
+              const item = DECORATION[i % DECORATION.length];
+              return (
+                item && (
+                  <Model
+                    key={`${place.y} ${place.z}`}
+                    name={item.name}
+                    position={[x, place.y + item.lift, SHELF.centreZ + place.z]}
+                    rotation={[0, -Math.PI / 2, 0]}
+                    scale={item.size}
+                  />
+                )
+              );
+            })}
+          </DropIn>
+        </Suspense>
+      </Interactive>
 
       {projects.map((project, i) => (
         <Suspense key={project.slug} fallback={null}>
           <DropIn name={`project-${project.slug}`} delay={0.2 + Math.min(i, 8) * 0.08}>
-            <group
-              position={[x - 0.06, items[i].y + size.height / 2, SHELF.centreZ + items[i].z]}
-              rotation={[0, -Math.PI / 2, 0]}
-            >
+            <group position={projectPoint(i, projects.length)} rotation={[0, -Math.PI / 2, 0]}>
               <Interactive
                 id={`project-${project.slug}`}
                 name={project.title}
                 label={[0, size.height / 2 + 0.07, 0.05]}
-                onOpen={() => onOpen(project.slug)}
+                onOpen={browsing ? () => onOpen(i) : onBrowse}
               >
                 <Box size={[size.width, size.height, THICKNESS]} colour={COLOURS.frame} />
                 <Cover src={project.cover} width={size.width} height={size.height} />
@@ -87,25 +128,6 @@ export function ProjectShelf({ projects, onOpen }: { projects: RoomProject[]; on
           </DropIn>
         </Suspense>
       ))}
-
-      <Suspense fallback={null}>
-        <DropIn name="shelf-decoration" delay={0.6}>
-          {free.map((place, i) => {
-            const item = DECORATION[i % DECORATION.length];
-            return (
-              item && (
-                <Model
-                  key={`${place.y} ${place.z}`}
-                  name={item.name}
-                  position={[x, place.y + item.lift, SHELF.centreZ + place.z]}
-                  rotation={[0, -Math.PI / 2, 0]}
-                  scale={item.size}
-                />
-              )
-            );
-          })}
-        </DropIn>
-      </Suspense>
     </>
   );
 }

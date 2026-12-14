@@ -74,8 +74,13 @@ export const DISPLAYS = {
   },
 } satisfies Record<string, Display>;
 
-/** Places the camera moves to. "desk" is the view from the chair. */
-export type Screen = keyof typeof DISPLAYS | "desk";
+/** Places the camera moves to. "desk" is the view from the chair, "shelf" shows every project. */
+export type Screen = keyof typeof DISPLAYS | "desk" | "shelf" | `project-${number}`;
+
+/** Which project a screen is about, if any. */
+export function projectIndex(screen: Screen | null) {
+  return screen?.startsWith("project-") ? Number(screen.slice("project-".length)) : null;
+}
 
 /**
  * Sitting at the desk: everything from the resume to the phone in view, with the
@@ -103,12 +108,53 @@ function displayDistance(display: Display, width: number, height: number) {
   return Math.min(whole, tall);
 }
 
-export function viewOf(screen: Screen, width: number, height: number): View {
+export function viewOf(screen: Screen, width: number, height: number, projectCount = 0): View {
   if (screen === "desk") return deskView(width, height);
-  const display: Display = DISPLAYS[screen];
+  if (screen === "shelf") return shelfView(projectCount, width, height);
+  const project = projectIndex(screen);
+  if (project !== null) return projectView(project, projectCount, width, height);
+  const display: Display = DISPLAYS[screen as keyof typeof DISPLAYS];
   const distance = displayDistance(display, width, height);
   const position = display.centre.map((value, i) => value + display.facing[i] * distance) as Point;
   return { position, target: display.centre };
+}
+
+/** The middle of a project's place on the shelf. */
+export function projectPoint(index: number, count: number): Point {
+  const { items, size } = arrangeShelf(count);
+  return [ROOM.width / 2 - SHELF.depth / 2 - 0.06, items[index].y + size.height / 2, SHELF.centreZ + items[index].z];
+}
+
+/** Squarely in front of the part of the shelf that holds projects. */
+function shelfView(count: number, width: number, height: number): View {
+  const slope = 2 * Math.tan(MathUtils.degToRad(FOV) / 2);
+  const { items } = arrangeShelf(count);
+  const bottom = Math.min(1.08, ...items.map((item) => item.y)) - 0.1;
+  const y = (bottom + SHELF.height) / 2;
+  const distance = Math.max((SHELF.length + 0.15) / (width / height), SHELF.height - bottom + 0.1) / slope;
+  const front = ROOM.width / 2 - SHELF.depth;
+  return { position: [front - distance, y, SHELF.centreZ], target: [front, y, SHELF.centreZ] };
+}
+
+/** From this width to height ratio the popup goes beside the cover. Matches "wide" in globals.css. */
+const WIDE = 6 / 5;
+
+/** Squarely in front of a project, off to one side so that the popup leaves its cover in view. */
+function projectView(index: number, count: number, width: number, height: number): View {
+  const slope = 2 * Math.tan(MathUtils.degToRad(FOV) / 2);
+  const ratio = width / height;
+  const { size } = arrangeShelf(count);
+  const [x, y, z] = projectPoint(index, count);
+
+  if (ratio >= WIDE) {
+    const distance = size.width / 0.38 / ratio / slope;
+    const aside = z + 0.265 * distance * slope * ratio;
+    return { position: [x - distance, y, aside], target: [x, y, aside] };
+  }
+  const distance = Math.max(size.width / 0.7 / ratio, size.height / 0.26) / slope;
+  // Never below the floor, for projects on the lowest board.
+  const below = Math.max(0.3, y - 0.3 * distance * slope);
+  return { position: [x - distance, below, z], target: [x, below, z] };
 }
 
 /** The part of the window, in pixels, that a display covers once the camera has arrived. */
@@ -129,8 +175,8 @@ export function displayArea(display: Display, width: number, height: number) {
 export const SHELF = { depth: 0.34, length: 2, height: 2.1, centreZ: -0.05 } as const;
 /** Height of the top of each board. */
 export const BOARDS = [0.12, 0.6, 1.08, 1.56] as const;
-/** Boards in the order they fill up, starting at eye level. */
-const FILL_ORDER = [1.08, 1.56, 0.6, 0.12] as const;
+/** Boards in the order they fill up: from the top, the way people read. */
+const FILL_ORDER = [1.56, 1.08, 0.6, 0.12] as const;
 
 const BAY_WIDTH = SHELF.length / 2 - 0.04;
 const BAYS = FILL_ORDER.flatMap((y) => [-SHELF.length / 4, SHELF.length / 4].map((z) => ({ y, z })));

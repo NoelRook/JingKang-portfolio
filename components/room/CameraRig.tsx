@@ -22,7 +22,15 @@ interface Move {
  * Orbit all the way round and zoom within limits. When given a screen the
  * camera travels to it, reports its arrival, and returns once the screen is cleared.
  */
-export function CameraRig({ screen, onArrive }: { screen: Screen | null; onArrive: () => void }) {
+export function CameraRig({
+  screen,
+  projectCount,
+  onArrive,
+}: {
+  screen: Screen | null;
+  projectCount: number;
+  onArrive: () => void;
+}) {
   const get = useThree((state) => state.get);
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
@@ -35,7 +43,10 @@ export function CameraRig({ screen, onArrive }: { screen: Screen | null; onArriv
   const move = useRef<Move | null>(null);
   const previousDistance = useRef<number | null>(null);
   const distance = cameraDistance(width, height);
-  const view = useMemo(() => screen && viewOf(screen, width, height), [screen, width, height]);
+  const view = useMemo(
+    () => screen && viewOf(screen, width, height, projectCount),
+    [screen, width, height, projectCount],
+  );
   /** The screen the camera is at, so that resizing there does not travel again. */
   const at = useRef<Screen | null>(null);
 

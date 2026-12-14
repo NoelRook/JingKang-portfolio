@@ -7,11 +7,11 @@ Lets visitors find projects, About, skills and experience, the resume and contac
 ## ADDED Requirements
 
 ### Requirement: Project shelf
-The shelf SHALL show one uniform item per project with that project's cover art, and selecting an item SHALL lead to its case study page. The shelf SHALL fit added projects without changes to the model.
+The shelf SHALL show one uniform item per project with that project's cover art, and selecting the shelf or anything on it SHALL first show every project together. From there, selecting an item SHALL zoom in to it and open its write-up in a popup beside its cover, without leaving the room. Closing SHALL return to the shelf. The shelf SHALL fit added projects without changes to the model.
 
 #### Scenario: Opening a project
-- **WHEN** a visitor selects a shelf item
-- **THEN** that project's case study page opens
+- **WHEN** a visitor looking at the shelf selects an item
+- **THEN** its write-up opens in a popup, with a link to its own page for sharing
 
 ### Requirement: Information objects
 Selecting the monitor SHALL zoom in to it, and it itself shows About as a mock desktop. Selecting the TV SHALL zoom in to it and show skills and experience on it. None SHALL use a popup. From the chair, selecting the paper SHALL open the resume PDF and selecting the phone SHALL zoom in to it and show mail, LinkedIn and GitHub app icons on it.

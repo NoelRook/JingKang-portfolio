@@ -13,7 +13,7 @@ function useEscape(onEscape: () => void) {
   }, [onEscape]);
 }
 
-/** Shown while sitting at the desk, where the objects themselves can be selected. */
+/** Shown at the desk and the shelf, where the objects themselves can be selected. */
 export function StandUp({ onClose }: { onClose: () => void }) {
   useEscape(onClose);
   return (

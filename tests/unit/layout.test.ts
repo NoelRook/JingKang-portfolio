@@ -17,9 +17,9 @@ describe("arrangeShelf", () => {
     }
   });
 
-  it("starts at eye level and leaves the rest for decoration", () => {
+  it("starts at the top and leaves the rest for decoration", () => {
     const { items, free } = arrangeShelf(2);
-    expect(items.map((item) => item.y)).toEqual([1.08, 1.08]);
+    expect(items.map((item) => item.y)).toEqual([1.56, 1.56]);
     expect(free).toHaveLength(14);
   });
 });
