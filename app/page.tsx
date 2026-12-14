@@ -17,8 +17,11 @@ export default function Home() {
 
   return (
     <>
-      {/* Outside the room so that it works before, and without, the 3D code. */}
-      <Link href="/text" className="fixed top-4 right-4 z-10 rounded-full border border-line bg-paper px-4 py-2 text-sm">
+      {/*
+        Only appears when reached with the Tab key, for people who cannot use the 3D objects.
+        Outside the room so that it works before, and without, the 3D code.
+      */}
+      <Link href="/text" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-10 focus:rounded-full focus:border focus:border-line focus:bg-paper focus:px-4 focus:py-2 focus:text-sm">
         Text version
       </Link>
       <noscript>

@@ -128,6 +128,14 @@ async function interceptRoomCode(page: Page, action: "abort" | "delay") {
   });
 }
 
+test("the text version link is out of sight until reached by keyboard", async ({ page }) => {
+  await openRoom(page);
+  const link = page.getByRole("link", { name: "Text version" });
+  expect((await link.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await link.focus();
+  expect((await link.boundingBox())!.width).toBeGreaterThan(50);
+});
+
 test("the text version link works while the room is still loading", async ({ page }) => {
   await interceptRoomCode(page, "delay");
   await page.goto("/", { waitUntil: "commit" });

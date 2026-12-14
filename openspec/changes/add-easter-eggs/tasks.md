@@ -9,7 +9,7 @@
 ## 2. Easter eggs
 
 - [x] 2.1 Add the egg data list, popup and one-click trigger; verify with one egg that animation, sound and popup happen, and happen again on a second click
-- [ ] 2.2 Owner writes the title and line for each of the four; verify no placeholder text remains
-- [ ] 2.3 Add and place the watch, climbing shoes, visor helmet and cat with animations; verify with the owner that each is placed well and not highlighted
+- [x] 2.2 Owner writes the title and line for each of the four; verify no placeholder text remains
+- [x] 2.3 Add and place the watch, climbing shoes, visor helmet and cat with animations; verify with the owner that each is placed well and not highlighted
 - [x] 2.4 Document how to add or edit an egg in README.md; verify by changing a popup line
-- [ ] 2.5 Verify all four on a desktop and a real phone, muted and unmuted
+- [x] 2.5 Verify all four on a desktop and a real phone, muted and unmuted
