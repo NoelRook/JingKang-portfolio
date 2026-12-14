@@ -14,11 +14,15 @@ The shelf SHALL show one uniform item per project with that project's cover art,
 - **THEN** that project's case study page opens
 
 ### Requirement: Information objects
-Selecting the PC SHALL zoom in and open About as a mock desktop. Selecting the TV SHALL show skills and experience. Selecting the desk paper SHALL open the resume PDF. Selecting the phone SHALL show email, LinkedIn and GitHub links.
+Selecting the PC or the desk chair SHALL zoom in to the monitor, which itself shows About as a mock desktop. Selecting the TV SHALL zoom in to it and show skills and experience on it. Neither SHALL use a popup. Selecting the desk paper SHALL open the resume PDF. Selecting the phone SHALL show email, LinkedIn and GitHub links.
 
 #### Scenario: Opening and closing
 - **WHEN** a visitor opens one of these and then closes it
 - **THEN** the content is readable while open and the room returns afterwards
+
+#### Scenario: Sitting at the desk
+- **WHEN** a visitor selects the chair
+- **THEN** the view moves to the monitor and its windows and links can be used there
 
 ### Requirement: Hover highlight
 On devices with a pointer, hovering over a main object or shelf item SHALL highlight it and show its name. No labels SHALL be shown otherwise.

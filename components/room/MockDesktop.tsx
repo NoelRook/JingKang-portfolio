@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { RoomContent } from "./content";
+import { DISPLAYS } from "./layout";
+import { LeaveButton, OnScreen } from "./OnScreen";
+
+const WINDOWS = {
+  about: { title: "About me", icon: "🙂" },
+  projects: { title: "Projects", icon: "📁" },
+  skills: { title: "Skills and experience", icon: "🛠️" },
+  contact: { title: "Contact", icon: "✉️" },
+} as const;
+
+type WindowId = keyof typeof WINDOWS;
+
+const ICON =
+  "flex w-16 cursor-pointer flex-col items-center gap-1 rounded-lg p-1 text-center text-xs text-paper no-underline hover:bg-paper/20 hover:text-paper aria-pressed:bg-paper/20 @xl:w-24 @xl:p-2";
+
+/** What the monitor shows: icons that each open a window, with About already open. */
+export function MockDesktop({ content, onClose }: { content: RoomContent; onClose: () => void }) {
+  const [open, setOpen] = useState<WindowId | null>("about");
+
+  return (
+    <OnScreen display={DISPLAYS.pc} title="Computer" className="bg-[#4a5f52]" onClose={onClose}>
+      <div className="flex h-full flex-col">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 @xl:flex-row">
+          <ul
+            aria-label="Desktop icons"
+            className="flex shrink-0 flex-wrap content-start gap-1 @xl:flex-col @xl:flex-nowrap @xl:overflow-y-auto"
+          >
+            {(Object.keys(WINDOWS) as WindowId[]).map((id) => (
+              <li key={id}>
+                <button type="button" aria-pressed={open === id} onClick={() => setOpen(id)} className={ICON}>
+                  <span aria-hidden className="text-2xl">
+                    {WINDOWS[id].icon}
+                  </span>
+                  {WINDOWS[id].title}
+                </button>
+              </li>
+            ))}
+            <li>
+              <a href={content.resume} target="_blank" rel="noopener" className={ICON}>
+                <span aria-hidden className="text-2xl">
+                  📄
+                </span>
+                Resume (new tab)
+              </a>
+            </li>
+          </ul>
+
+          {open && (
+            <section
+              aria-labelledby="window-title"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-cream shadow-lg"
+            >
+              <header className="flex items-center justify-between border-b border-line bg-paper px-4 py-2">
+                <h2 id="window-title" className="font-bold">
+                  {WINDOWS[open].title}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close window"
+                  onClick={() => setOpen(null)}
+                  className="cursor-pointer rounded px-2 hover:bg-line"
+                >
+                  ✕
+                </button>
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                {open === "projects" ? (
+                  <ul className="space-y-3">
+                    {content.projects.map((project) => (
+                      <li key={project.slug}>
+                        <Link href={`/projects/${project.slug}`}>{project.title}</Link>
+                        <p className="text-sm">{project.summary}</p>
+                      </li>
+                    ))}
+                    {content.projects.length === 0 && <li>Projects are on the way.</li>}
+                  </ul>
+                ) : (
+                  content[open]
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+        <footer className="flex justify-end bg-[#2c3a32] px-3 py-2">
+          <LeaveButton onClick={onClose} />
+        </footer>
+      </div>
+    </OnScreen>
+  );
+}

@@ -48,5 +48,5 @@ test("an unknown address shows not found with a way back", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
   await page.getByRole("link", { name: "Back to the portfolio" }).click();
-  await expect(page).toHaveURL(/\/text$/);
+  await expect(page).toHaveURL(/\/$/);
 });

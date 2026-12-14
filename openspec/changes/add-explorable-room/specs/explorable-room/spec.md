@@ -27,6 +27,13 @@ The room SHALL assemble as it loads: walls first, then objects appearing as they
 - **WHEN** a visitor opens the home page on a slow connection
 - **THEN** the walls appear before all objects have arrived
 
+### Requirement: Day and night
+The window SHALL show a daytime view from 7am to 7pm Singapore time and a night view otherwise, whatever the visitor's time zone, and the room's lighting SHALL match.
+
+#### Scenario: Visiting from another time zone
+- **WHEN** a visitor abroad opens the room while it is night in Singapore
+- **THEN** the window shows night and the room is lamplit
+
 ### Requirement: Reduced motion
 When the visitor's device asks for reduced motion, objects SHALL appear without drop-in animation and camera moves SHALL be instant.
 

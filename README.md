@@ -60,6 +60,8 @@ Everything shown above is required. These lines are optional, between the `---` 
 
 Inside a section, use `###` for subheadings. The only `##` headings allowed are the three above.
 
+The project also gets a place on the shelf in the 3D room, with its cover on the front. Books and plants make way for it. Nothing else needs changing.
+
 ## Edit other content
 
 | To change | Edit |
@@ -68,3 +70,17 @@ Inside a section, use `###` for subheadings. The only `##` headings allowed are 
 | Skills and experience | `content/skills.md` |
 | Email, LinkedIn, GitHub | `content/contact.md` (only the lines between `---` are shown) |
 | Resume | replace `public/resume.pdf` |
+
+## The room
+
+The home page is a 3D room that reads the same files as the text version at `/text`, so each edit above updates both:
+
+| Object | Shows |
+|---|---|
+| Shelf | `content/projects/` |
+| PC or chair | `content/about.md`, with shortcuts to everything else |
+| TV | `content/skills.md` |
+| Phone on the desk | `content/contact.md` |
+| Paper on the desk | `public/resume.pdf` |
+
+The code is in `components/room/`. Positions and camera limits are in `layout.ts`, sizes and colours in `dimensions.ts`. Third-party models are listed in [ASSETS.md](ASSETS.md).

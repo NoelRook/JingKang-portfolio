@@ -4,12 +4,6 @@ import { getProfile, getProjects } from "../../lib/content";
 const profile = getProfile();
 const projects = getProjects();
 
-test("the home page redirects temporarily to the text version", async ({ request }) => {
-  const response = await request.get("/", { maxRedirects: 0 });
-  expect(response.status()).toBe(307);
-  expect(response.headers().location).toBe("/text");
-});
-
 test("shows every section", async ({ page }) => {
   await page.goto("/text");
 
