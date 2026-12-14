@@ -1,0 +1,6 @@
+# Never rewrite line endings in these.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.glb binary

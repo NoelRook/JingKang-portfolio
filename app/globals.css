@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* Warm, cozy palette to match the room that comes later. */
+@theme {
+  --color-cream: #f7f0e3;
+  --color-paper: #fffaf0;
+  --color-ink: #3b2a1e;
+  --color-muted: #6b5444;
+  --color-wood: #8a4b1f;
+  --color-line: #d9c4a3;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-cream font-sans leading-relaxed text-ink;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display leading-tight;
+  }
+
+  a {
+    @apply text-wood underline underline-offset-4;
+  }
+
+  a:hover {
+    @apply text-ink;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-wood);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .markdown > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .markdown h3 {
+    @apply mt-6 text-lg font-bold;
+  }
+
+  .markdown ul {
+    @apply list-disc pl-6;
+  }
+
+  .markdown ol {
+    @apply list-decimal pl-6;
+  }
+
+  .markdown code {
+    @apply rounded bg-paper px-1;
+  }
+
+  .markdown pre {
+    @apply overflow-x-auto rounded bg-paper p-3;
+  }
+
+  .markdown img {
+    @apply max-w-full;
+  }
+}
