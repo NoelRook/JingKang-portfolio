@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
-import { useState } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect, useState } from "react";
 import type { EggId } from "@/lib/content";
 import { CameraRig } from "./CameraRig";
 import type { RoomContent } from "./content";
@@ -11,21 +11,36 @@ import { DoorWallItems } from "./DoorWallItems";
 import { EggPopup, type Found } from "./EggPopup";
 import { HiddenItems } from "./HiddenItems";
 import { InteractionArea } from "./Interactive";
-import { FOV, projectIndex, type Screen } from "./layout";
+import { DISPLAYS, FOV, projectIndex, type Screen } from "./layout";
 import { Lighting } from "./Lighting";
-import { MockDesktop } from "./MockDesktop";
+import { Desktop, DESKTOP_CLASS, MockDesktop } from "./MockDesktop";
 import { MuteButton } from "./MuteButton";
 import { StandUp } from "./OnScreen";
 import { PhoneScreen } from "./PhoneScreen";
 import { ProjectPopup } from "./ProjectPopup";
 import { ProjectShelf } from "./ProjectShelf";
+import { ScreenPicture, type Picture } from "./ScreenPicture";
 import { Door, FairyLights, Floor } from "./Shell";
 import { useSingaporeDaytime } from "./singapore";
 import { play } from "./sound";
-import { TvScreen } from "./TvScreen";
+import { TV_CLASS, TvContent, TvScreen } from "./TvScreen";
 import { Purifier, TvWallItems } from "./TvSide";
 import { Wall } from "./Wall";
 import { Window } from "./Window";
+
+const noop = () => {};
+
+/** Exposes where each picture put its text, for the browser tests. */
+function PictureFlags({ monitor, tv }: { monitor?: Picture; tv?: Picture }) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    if (monitor) gl.domElement.setAttribute("data-picture-monitor", JSON.stringify(monitor.lines));
+  }, [gl, monitor]);
+  useEffect(() => {
+    if (tv) gl.domElement.setAttribute("data-picture-tv", JSON.stringify(tv.lines));
+  }, [gl, tv]);
+  return null;
+}
 
 export default function Room({ content }: { content: RoomContent }) {
   const daytime = useSingaporeDaytime();
@@ -36,9 +51,14 @@ export default function Room({ content }: { content: RoomContent }) {
   const [arrived, setArrived] = useState(false);
   const [pointing, setPointing] = useState(false);
   const [found, setFound] = useState<Found | null>(null);
+  /** The screens' pictures, made at load. The monitor's differs by where leaving it goes. */
+  const [pictures, setPictures] = useState<Partial<Record<"room" | "desk" | "tv", Picture>>>({});
 
   const open = arrived ? screen : null;
   const project = projectIndex(screen);
+  /** Whether the visitor came by the desk, which is where leaving the monitor or phone returns. */
+  const fromDesk = path[0] === "desk";
+  const monitor = fromDesk ? pictures.desk : pictures.room;
 
   function go(next: Screen) {
     if (next === screen) return;
@@ -76,7 +96,7 @@ export default function Room({ content }: { content: RoomContent }) {
             <HiddenItems wall="door" onFound={find} />
           </Wall>
           <Wall side="tv">
-            <TvWallItems onOpen={() => go("tv")} />
+            <TvWallItems onOpen={() => go("tv")} picture={pictures.tv?.texture ?? null} />
             <HiddenItems wall="tv" onFound={find} />
           </Wall>
           <Wall side="shelf">
@@ -88,7 +108,7 @@ export default function Room({ content }: { content: RoomContent }) {
             />
           </Wall>
           <DeskArea
-            about={content.aboutText}
+            monitor={monitor?.texture ?? null}
             seated={screen === "desk"}
             chairAside={screen === "shelf" || project !== null}
             onOpen={go}
@@ -101,7 +121,34 @@ export default function Room({ content }: { content: RoomContent }) {
           <HiddenItems onFound={find} />
         </InteractionArea>
         <CameraRig screen={screen} projectCount={content.projects.length} onArrive={() => setArrived(true)} />
+        <PictureFlags monitor={monitor} tv={pictures.tv} />
       </Canvas>
+
+      {/* Rendered once, out of sight, to make each screen's picture. */}
+      {(["room", "desk"] as const).map((from) => (
+        <ScreenPicture
+          key={from}
+          display={DISPLAYS.pc}
+          className={DESKTOP_CLASS}
+          onReady={(picture) => setPictures((current) => ({ ...current, [from]: picture }))}
+        >
+          <Desktop
+            content={content}
+            leaveLabel={from === "desk" ? "Back to the desk" : "Back to the room"}
+            open="about"
+            onSelect={noop}
+            onProject={noop}
+            onClose={noop}
+          />
+        </ScreenPicture>
+      ))}
+      <ScreenPicture
+        display={DISPLAYS.tv}
+        className={TV_CLASS}
+        onReady={(picture) => setPictures((current) => ({ ...current, tv: picture }))}
+      >
+        <TvContent onClose={noop}>{content.skills}</TvContent>
+      </ScreenPicture>
 
       <MuteButton />
       <EggPopup found={found} onChange={setFound} />
@@ -109,7 +156,7 @@ export default function Room({ content }: { content: RoomContent }) {
       {open === "pc" && (
         <MockDesktop
           content={content}
-          leaveLabel={path.at(-2) === "desk" ? "Back to the desk" : "Back to the room"}
+          leaveLabel={fromDesk ? "Back to the desk" : "Back to the room"}
           onProject={(index) => go(`project-${index}`)}
           onClose={close}
         />

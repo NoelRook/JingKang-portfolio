@@ -13,10 +13,10 @@ export interface RoomProject {
 /** What the room shows. Read from the same files as the text version. */
 export interface RoomContent {
   title: string;
+  /** One line on who the owner is, under the name on the monitor. */
+  tagline: string;
   projects: RoomProject[];
   about: ReactNode;
-  /** The same text as Markdown, for the picture on the monitor. */
-  aboutText: string;
   skills: ReactNode;
   contact: ReactNode;
   links: { email: string; linkedin: string; github: string };

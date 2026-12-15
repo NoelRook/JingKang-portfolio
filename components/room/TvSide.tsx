@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import type { Texture } from "three";
 import { Box } from "./Box";
 import { COLOURS, ROOM } from "./dimensions";
 import { DropIn } from "./DropIn";
@@ -19,21 +20,8 @@ const DISPLAY = [
   ["book_set", -0.34, 0.2, 0.38],
 ] as const;
 
-/** Position, size and colour of each block on the TV. */
-const TV_PICTURE = [
-  [0, 0, DISPLAYS.tv.width, DISPLAYS.tv.height, "#26303d"],
-  [0, 0.22, 0.9, 0.06, "#1a222c"],
-  [-0.27, 0.22, 0.28, 0.018, "#fffaf0"],
-  [-0.33, 0.14, 0.16, 0.018, "#ffc578"],
-  [-0.22, 0.09, 0.38, 0.012, "#c9c4ba"],
-  [-0.25, 0.055, 0.32, 0.012, "#c9c4ba"],
-  [-0.31, -0.02, 0.2, 0.018, "#ffc578"],
-  [-0.16, -0.07, 0.5, 0.012, "#c9c4ba"],
-  [-0.2, -0.105, 0.42, 0.012, "#c9c4ba"],
-] as const;
-
 /** The TV and the glass cabinet above it. Mounted on the wall, so they hide with it. */
-export function TvWallItems({ onOpen }: { onOpen: () => void }) {
+export function TvWallItems({ onOpen, picture }: { onOpen: () => void; picture: Texture | null }) {
   return (
     <>
       <DropIn name="tv" delay={0.4}>
@@ -45,15 +33,15 @@ export function TvWallItems({ onOpen }: { onOpen: () => void }) {
               <meshBasicMaterial color="#ffc578" toneMapped={false} />
             </mesh>
             <Box size={[0.05, 0.56, 0.96]} colour={COLOURS.dark} />
-            {/* A picture that matches what opens on it. */}
-            <group position={[0.03, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-              {TV_PICTURE.map(([x, y, width, height, colour], i) => (
-                <mesh key={i} position={[x, y, i === 0 ? 0 : 0.001]}>
-                  <planeGeometry args={[width, height]} />
-                  <meshBasicMaterial color={colour} toneMapped={false} />
-                </mesh>
-              ))}
-            </group>
+            {/* The same picture that opens on it. */}
+            <mesh position={[0.03, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <planeGeometry args={[DISPLAYS.tv.width, DISPLAYS.tv.height]} />
+              {picture ? (
+                <meshBasicMaterial key="picture" map={picture} toneMapped={false} />
+              ) : (
+                <meshBasicMaterial key="loading" color="#26303d" toneMapped={false} />
+              )}
+            </mesh>
           </group>
         </Interactive>
       </DropIn>

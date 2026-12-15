@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { displayArea, type Display } from "./layout";
+import { contentScale, displayArea, type Display } from "./layout";
 
 function useEscape(onEscape: () => void) {
   useEffect(() => {
@@ -66,6 +66,7 @@ export function OnScreen({
 
 
   const area = size && displayArea(display, size.width, size.height);
+  const scale = size && contentScale(display, size.width, size.height);
 
   return (
     <div
@@ -75,7 +76,7 @@ export function OnScreen({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {area && (
+      {area && scale && (
         <div
           ref={content}
           role="dialog"
@@ -84,8 +85,11 @@ export function OnScreen({
           style={{ ...area, borderRadius: area.width * corner }}
           className={`absolute overflow-hidden focus:outline-none ${className}`}
         >
-          {/* Larger text on large displays, where the screen is bigger too. */}
-          <div className="@container h-full" style={{ zoom: Math.max(1, area.height / 620) }}>
+          {/* Laid out at the display's reference size, then scaled as one piece so it lands on the screen's picture. */}
+          <div
+            className="@container origin-top-left"
+            style={{ width: area.width / scale, height: area.height / scale, transform: `scale(${scale})` }}
+          >
             {children}
           </div>
         </div>

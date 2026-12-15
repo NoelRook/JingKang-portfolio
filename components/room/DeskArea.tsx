@@ -1,10 +1,10 @@
 "use client";
 
+import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
-import { MathUtils, type Group } from "three";
+import { MathUtils, type Group, type Texture } from "three";
 import { Box } from "./Box";
-import { drawDesktop } from "./desktop";
 import { DeskLamp } from "./DeskLamp";
 import { COLOURS, DESK_TOP } from "./dimensions";
 import { DropIn } from "./DropIn";
@@ -17,9 +17,8 @@ import { OfficeChair } from "./OfficeChair";
 import { useReducedMotion } from "./useReducedMotion";
 
 /** The monitor, always showing the desktop that opens on it. */
-function Monitor({ about }: { about: string }) {
+function Monitor({ picture }: { picture: Texture | null }) {
   const { width, height } = DISPLAYS.pc;
-  const desktop = useMemo(() => drawDesktop(about), [about]);
   return (
     <group position={[PC.x, 0, PC.z]}>
       <Box position={[0, DESK_TOP + 0.016, -0.03]} size={[0.26, 0.012, 0.17]} colour={COLOURS.dark} />
@@ -27,7 +26,11 @@ function Monitor({ about }: { about: string }) {
       <Box position={[0, PC.y, -0.021]} size={[width + 0.03, height + 0.03, 0.04]} radius={0.01} colour={COLOURS.dark} />
       <mesh position={[0, PC.y, 0]}>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial map={desktop} toneMapped={false} />
+        {picture ? (
+          <meshBasicMaterial key="picture" map={picture} toneMapped={false} />
+        ) : (
+          <meshBasicMaterial key="loading" color="#4a5f52" toneMapped={false} />
+        )}
       </mesh>
     </group>
   );
@@ -86,6 +89,26 @@ function Paper({ onOpen }: { onOpen: () => void }) {
   );
 }
 
+/** The stand the phone leans on. See ASSETS.md for its author. */
+function PhoneStand() {
+  const { scene } = useGLTF("/models/phone-stand.glb", false);
+  const stand = useMemo(() => {
+    const copy = scene.clone();
+    copy.traverse((part) => {
+      part.castShadow = true;
+      part.receiveShadow = true;
+    });
+    return copy;
+  }, [scene]);
+
+  return (
+    // The file faces sideways and is a third larger than life, so it turns round and shrinks.
+    <group position={[0, DESK_TOP + 0.002, 0.047]} rotation={[0, -Math.PI / 2, 0]} scale={0.45}>
+      <primitive object={stand} />
+    </group>
+  );
+}
+
 /** A phone on the desk that shows the contact links. */
 function Phone({ onOpen }: { onOpen: () => void }) {
   const { width, height } = DISPLAYS.phone;
@@ -94,14 +117,9 @@ function Phone({ onOpen }: { onOpen: () => void }) {
     <DropIn name="phone" delay={0.82}>
       <group position={[PHONE.x, 0, PHONE.z]} rotation={[0, PHONE.turn, 0]}>
         <Interactive id="phone" name="Contact" label={[0, PHONE.y + 0.15, 0]} onOpen={onOpen}>
-          {/* Charging stand */}
-          <Box position={[0, DESK_TOP + 0.006, -0.01]} size={[0.08, 0.012, 0.1]} colour={COLOURS.chairFrame} />
-          <Box
-            position={[0, DESK_TOP + 0.04, -0.028]}
-            rotation={[PHONE.tilt, 0, 0]}
-            size={[0.04, 0.01, 0.09]}
-            colour={COLOURS.chairFrame}
-          />
+          <Suspense fallback={null}>
+            <PhoneStand />
+          </Suspense>
           <group position={[0, PHONE.y, 0]} rotation={[PHONE.tilt, 0, 0]}>
             <Box size={[width + 0.01, PHONE.thickness, height + 0.01]} radius={0.006} colour={COLOURS.dark} />
             <mesh position={[0, PHONE.thickness / 2 + 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -141,13 +159,13 @@ function Chair({ aside }: { aside: boolean }) {
  * Once seated, the paper and phone open.
  */
 export function DeskArea({
-  about,
+  monitor,
   seated,
   chairAside,
   onOpen,
   onResume,
 }: {
-  about: string;
+  monitor: Texture | null;
   seated: boolean;
   chairAside: boolean;
   onOpen: (screen: Screen) => void;
@@ -168,7 +186,7 @@ export function DeskArea({
       </Interactive>
       <Interactive id="pc" name="About me" label={[PC.x, PC.y + 0.3, PC.z]} onOpen={() => onOpen("pc")}>
         <DropIn name="monitors" delay={0.5}>
-          <Monitor about={about} />
+          <Monitor picture={monitor} />
         </DropIn>
       </Interactive>
       <Paper onOpen={seated ? onResume : sit} />

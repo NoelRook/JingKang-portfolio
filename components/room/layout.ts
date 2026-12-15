@@ -49,8 +49,8 @@ export const BULB: Point = [
   LAMP.z - Math.cos(LAMP.turn) * 1.55 * LAMP.size,
 ];
 
-/** Leaning back on a stand. `turn` and `tilt` are in radians, and y is its middle. */
-export const PHONE = { x: 0.75, y: DESK_TOP + 0.075, z: DESK_Z + 0.14, turn: -0.25, tilt: 0.7, thickness: 0.014 } as const;
+/** Leaning back on a stand, bottom edge in the stand's hooks. `turn` and `tilt` are in radians, and y is its middle. */
+export const PHONE = { x: 0.75, y: DESK_TOP + 0.115, z: DESK_Z + 0.14, turn: -0.25, tilt: 1.065, thickness: 0.014 } as const;
 const PHONE_FACING: Point = [
   Math.sin(PHONE.turn) * Math.sin(PHONE.tilt),
   Math.cos(PHONE.tilt),
@@ -66,11 +66,18 @@ export interface Display {
   facing: Point;
   width: number;
   height: number;
+  /**
+   * Height, in CSS pixels, of the box the live content is laid out in. The
+   * picture on the 3D screen uses the same box, so the two line up.
+   */
+  reference: number;
+  /** The smallest scale that stays readable. Below it the content stops shrinking, and alignment is not promised. */
+  floor: number;
 }
 
 export const DISPLAYS = {
-  pc: { centre: [PC.x, PC.y, PC.z], facing: [0, 0, 1], width: 0.76, height: 0.43 },
-  tv: { centre: [TV.x + 0.03, TV.y, TV.z], facing: [1, 0, 0], width: 0.9, height: 0.5 },
+  pc: { centre: [PC.x, PC.y, PC.z], facing: [0, 0, 1], width: 0.76, height: 0.43, reference: 576, floor: 0.8 },
+  tv: { centre: [TV.x + 0.03, TV.y, TV.z], facing: [1, 0, 0], width: 0.9, height: 0.5, reference: 576, floor: 0.8 },
   phone: {
     centre: [
       PHONE.x + PHONE_FACING[0] * PHONE_GLASS,
@@ -80,6 +87,9 @@ export const DISPLAYS = {
     facing: PHONE_FACING,
     width: 0.075,
     height: 0.155,
+    // The phone's content never shrinks, as before this field existed.
+    reference: 620,
+    floor: 1,
   },
 } satisfies Record<string, Display>;
 
@@ -179,6 +189,18 @@ export function displayArea(display: Display, width: number, height: number) {
     height: shownHeight,
   };
 }
+/**
+ * How much the live content on a display's glass is scaled. The content is
+ * laid out at the display's reference size and scales as one piece, so it
+ * lands exactly where the screen's picture drew it.
+ */
+export function contentScale(display: Display, width: number, height: number) {
+  const area = displayArea(display, width, height);
+  // A window too narrow for the whole screen shows part of it and the content reflows, so it never shrinks.
+  const clipped = area.width < (display.width / display.height) * area.height - 1;
+  return Math.max(clipped ? 1 : display.floor, area.height / display.reference);
+}
+
 /* Project shelf */
 
 export const SHELF = { depth: 0.34, length: 2, height: 2.1, centreZ: -0.05 } as const;

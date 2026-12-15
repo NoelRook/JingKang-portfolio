@@ -88,6 +88,8 @@ test.describe("full turn", () => {
   }
 
   test("with a mouse", async ({ page }) => {
+    // Sixteen drags of a software-rendered room run close to the usual limit.
+    test.slow();
     await page.setViewportSize({ width: 800, height: 600 });
     await turn(page, async (from, to, y) => {
       await page.mouse.move(from, y);
@@ -101,6 +103,8 @@ test.describe("full turn", () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
     test("with a finger", async ({ page }) => {
+      // Sixteen drags of a software-rendered room run close to the usual limit.
+      test.slow();
       const session = await page.context().newCDPSession(page);
       const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, y?: number) =>
         session.send("Input.dispatchTouchEvent", {

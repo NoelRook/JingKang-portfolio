@@ -31,6 +31,7 @@ export default function Home() {
       <RoomGate
         content={{
           title: profile.name,
+          tagline: profile.tagline,
           projects: getProjects().map((project) => ({
             slug: project.slug,
             title: project.title,
@@ -39,7 +40,6 @@ export default function Home() {
             details: <ProjectDetails project={project} popup />,
           })),
           about: <Markdown>{profile.about}</Markdown>,
-          aboutText: profile.about,
           skills: <Markdown>{profile.skills}</Markdown>,
           contact: <ContactLinks {...profile} />,
           links: { email: profile.email, linkedin: profile.linkedin, github: profile.github },

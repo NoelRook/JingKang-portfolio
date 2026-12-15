@@ -4,7 +4,9 @@ import { DESK_TOP, ROOM } from "../../components/room/dimensions";
 import {
   arrangeShelf,
   cameraPosition,
+  contentScale,
   DESK_Z,
+  displayArea,
   DISPLAYS,
   FOV,
   MIN_DISTANCE,
@@ -265,6 +267,95 @@ test("the TV shows the same skills and experience as the text version", async ({
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
 });
+
+/** The text in a dialog, split into rendered lines the same way the picture records them. */
+function dialogLines(page: Page, name: string) {
+  return page.getByRole("dialog", { name }).evaluate((root) => {
+    const out: { text: string; x: number; y: number }[] = [];
+    const counted = (range: Range) => [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      const text = node.textContent ?? "";
+      if (!text.trim()) continue;
+      const range = document.createRange();
+      let start = 0;
+      // Start at the first glyph, as the picture does.
+      while (start < text.length && /\s/.test(text[start])) start++;
+      while (start < text.length) {
+        range.setStart(node, start);
+        range.setEnd(node, text.length);
+        if (counted(range).length === 0) break;
+        let low = start + 1;
+        let high = text.length;
+        while (low < high) {
+          const middle = Math.ceil((low + high) / 2);
+          range.setEnd(node, middle);
+          if (counted(range).length > 1) high = middle - 1;
+          else low = middle;
+        }
+        range.setEnd(node, low);
+        const rect = counted(range)[0];
+        const line = text.slice(start, low).trimEnd();
+        if (rect && line) out.push({ text: line, x: rect.left, y: rect.top });
+        start = low;
+        while (start < text.length && /\s/.test(text[start])) start++;
+      }
+    }
+    return out;
+  });
+}
+
+/** The live content must land exactly on the picture it replaced, line by line. */
+async function expectOnPicture(page: Page, name: "monitor" | "tv", dialog: string, screen: "pc" | "tv") {
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute(`data-picture-${name}`, /./);
+  const picture: { text: string; x: number; y: number }[] = JSON.parse((await canvas.getAttribute(`data-picture-${name}`))!);
+  const { width, height } = page.viewportSize()!;
+  const area = displayArea(DISPLAYS[screen], width, height);
+  const scale = contentScale(DISPLAYS[screen], width, height);
+  const live = await dialogLines(page, dialog);
+
+  expect(live.length).toBeGreaterThan(5);
+  expect(live.map((line) => line.text)).toEqual(picture.map((line) => line.text));
+  for (const [i, line] of live.entries()) {
+    expect(Math.abs(line.x - (area.left + picture[i].x * scale)), `"${line.text}" sideways`).toBeLessThanOrEqual(1);
+    expect(Math.abs(line.y - (area.top + picture[i].y * scale)), `"${line.text}" down`).toBeLessThanOrEqual(1);
+  }
+}
+
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
+  test(`the monitor's text lands on its picture at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openRoom(page);
+    await click(page, MONITOR);
+    await expect(page.getByRole("dialog", { name: "Computer" })).toBeVisible();
+    await expectOnPicture(page, "monitor", "Computer", "pc");
+  });
+
+  test(`the TV's text lands on its picture at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openRoom(page);
+    await turnBy(page, FACE_TV);
+    await click(page, SCREEN, FACE_TV);
+    await expect(page.getByRole("dialog", { name: "Skills and experience" })).toBeVisible();
+    await expectOnPicture(page, "tv", "Skills and experience", "tv");
+  });
+
+  test(`the monitor's picture says where leaving goes at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openRoom(page);
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-picture-monitor", /Back to the room/);
+
+    await sit(page);
+    await expect(canvas).toHaveAttribute("data-picture-monitor", /Back to the desk/);
+    const monitor = fromChair(page, MONITOR);
+    await page.mouse.click(monitor.x, monitor.y);
+    await expect(page.getByRole("dialog", { name: "Computer" })).toBeVisible();
+    await expectOnPicture(page, "monitor", "Computer", "pc");
+  });
+}
 
 /** Sits down by clicking something on the desk. */
 async function sit(page: Page, point: Point = HEADREST) {

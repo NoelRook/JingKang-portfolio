@@ -12,6 +12,8 @@ type WindowId = keyof typeof WINDOWS;
 const ICON =
   "flex w-16 cursor-pointer flex-col items-center gap-1 rounded-lg p-1 text-center text-xs text-paper no-underline hover:bg-paper/20 hover:text-paper aria-pressed:bg-paper/20 @xl:w-24 @xl:p-2";
 
+export const DESKTOP_CLASS = "bg-[#4a5f52]";
+
 /** What the monitor shows: icons that each open a window, with About already open. */
 export function MockDesktop({
   content,
@@ -27,8 +29,30 @@ export function MockDesktop({
   const [open, setOpen] = useState<WindowId | null>("about");
 
   return (
-    <OnScreen display={DISPLAYS.pc} title="Computer" className="bg-[#4a5f52]" onClose={onClose}>
-      <div className="flex h-full flex-col">
+    <OnScreen display={DISPLAYS.pc} title="Computer" className={DESKTOP_CLASS} onClose={onClose}>
+      <Desktop content={content} leaveLabel={leaveLabel} open={open} onSelect={setOpen} onProject={onProject} onClose={onClose} />
+    </OnScreen>
+  );
+}
+
+/** The desktop itself, also rendered once at load to make the monitor's picture. */
+export function Desktop({
+  content,
+  leaveLabel,
+  open,
+  onSelect,
+  onProject,
+  onClose,
+}: {
+  content: RoomContent;
+  leaveLabel: string;
+  open: WindowId | null;
+  onSelect: (id: WindowId | null) => void;
+  onProject: (index: number) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex h-full flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 @xl:flex-row">
           <ul
             aria-label="Desktop icons"
@@ -36,7 +60,7 @@ export function MockDesktop({
           >
             {(Object.keys(WINDOWS) as WindowId[]).map((id) => (
               <li key={id}>
-                <button type="button" aria-pressed={open === id} onClick={() => setOpen(id)} className={ICON}>
+                <button type="button" aria-pressed={open === id} onClick={() => onSelect(id)} className={ICON}>
                   <span aria-hidden className="text-2xl">
                     {WINDOWS[id].icon}
                   </span>
@@ -66,13 +90,23 @@ export function MockDesktop({
                 <button
                   type="button"
                   aria-label="Close window"
-                  onClick={() => setOpen(null)}
+                  onClick={() => onSelect(null)}
                   className="cursor-pointer rounded px-2 hover:bg-line"
                 >
                   ✕
                 </button>
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                {open === "about" && (
+                  <div className="mb-4 flex items-center gap-4 border-b border-line pb-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- painted onto the monitor's picture, so it must be a plain img */}
+                    <img src="/jk-photo.jpg" alt={content.title} className="size-20 shrink-0 rounded-full border border-line object-cover" />
+                    <div>
+                      <p className="font-display text-2xl font-bold">{content.title}</p>
+                      <p className="text-sm text-muted">{content.tagline}</p>
+                    </div>
+                  </div>
+                )}
                 {open === "projects" ? (
                   <ul className="space-y-3">
                     {content.projects.map((project, index) => (
@@ -100,10 +134,9 @@ export function MockDesktop({
             </section>
           )}
         </div>
-        <footer className="flex justify-end bg-[#2c3a32] px-3 py-2">
-          <LeaveButton label={leaveLabel} onClick={onClose} />
-        </footer>
-      </div>
-    </OnScreen>
+      <footer className="flex justify-end bg-[#2c3a32] px-3 py-2">
+        <LeaveButton label={leaveLabel} onClick={onClose} />
+      </footer>
+    </div>
   );
 }
