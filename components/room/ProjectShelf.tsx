@@ -10,6 +10,7 @@ import { DropIn } from "./DropIn";
 import { Interactive, useHighlight } from "./Interactive";
 import { arrangeShelf, BOARDS, projectPoint, SHELF } from "./layout";
 import { Model } from "./Model";
+import { ShelfSign } from "./ShelfSign";
 
 const THICKNESS = 0.05;
 
@@ -77,7 +78,8 @@ export function ProjectShelf({
       <Interactive
         id="shelf"
         name="My projects"
-        label={[x - 0.2, SHELF.height + 0.12, SHELF.centreZ]}
+        // Above the sign that stands on top.
+        label={[x - 0.2, SHELF.height + 0.45, SHELF.centreZ]}
         disabled={browsing}
         onOpen={onBrowse}
       >
@@ -91,6 +93,11 @@ export function ProjectShelf({
             ))}
           </group>
         </DropIn>
+        <Suspense fallback={null}>
+          <DropIn name="shelf-sign" delay={0.7}>
+            <ShelfSign count={projects.length} />
+          </DropIn>
+        </Suspense>
         <Suspense fallback={null}>
           <DropIn name="shelf-decoration" delay={0.6}>
             {free.map((place, i) => {

@@ -139,6 +139,18 @@ export function viewOf(screen: Screen, width: number, height: number, projectCou
 }
 
 /** The middle of a project's place on the shelf. */
+/**
+ * The middle of the "PROJECTS" sign: hanging just in front of the shelf, centred along it,
+ * halfway between the top of the highest covers and the underside of the top board.
+ */
+export function shelfSignCentre(count: number): Point {
+  const { size } = arrangeShelf(count);
+  const coversTop = BOARDS[BOARDS.length - 1] + size.height;
+  const boardUnderside = SHELF.height - 0.04;
+  // Its back just clear of the front edge of the shelf's middle divider.
+  return [ROOM.width / 2 - SHELF.depth - 0.016, (coversTop + boardUnderside) / 2, SHELF.centreZ];
+}
+
 export function projectPoint(index: number, count: number): Point {
   const { items, size } = arrangeShelf(count);
   return [ROOM.width / 2 - SHELF.depth / 2 - 0.06, items[index].y + size.height / 2, SHELF.centreZ + items[index].z];

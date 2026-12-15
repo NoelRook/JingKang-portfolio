@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { actionClass } from "@/components/ActionLink";
 import { contentScale, displayArea, type Display } from "./layout";
 
 function useEscape(onEscape: () => void) {
@@ -100,11 +101,7 @@ export function OnScreen({
 
 export function LeaveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="shrink-0 cursor-pointer rounded-full border border-line bg-paper px-4 py-1 text-sm text-ink hover:bg-cream"
-    >
+    <button type="button" onClick={onClick} className={actionClass("light", "shrink-0 shadow-sm")}>
       {label}
     </button>
   );

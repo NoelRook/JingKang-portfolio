@@ -3,6 +3,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { EGGS } from "../../components/room/eggs";
 import { cameraPosition, FOV, TARGET } from "../../components/room/layout";
 import { EGG_IDS, getEggs, type EggId } from "../../lib/content";
+import { skipArrival } from "./arrival";
 
 const texts = getEggs();
 
@@ -11,6 +12,7 @@ const TURNS: Record<EggId, number> = { watch: 0, shoes: 3.5, helmet: 1.5, cat: 0
 
 // Counts the notes played, since a test cannot listen.
 test.beforeEach(async ({ page }) => {
+  await skipArrival(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     const original = AudioContext.prototype.createOscillator;

@@ -11,8 +11,9 @@
   --color-muted: #6b5444;
   --color-wood: #8a4b1f;
   --color-line: #d9c4a3;
-  --font-display: Georgia, "Times New Roman", serif;
-  --font-sans: ui-rounded, "Segoe UI", system-ui, sans-serif;
+  /* Set in app/layout.tsx. The rest stand in only if the files fail to load. */
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-nunito-sans), "Segoe UI", system-ui, sans-serif;
 }
 
 @layer base {

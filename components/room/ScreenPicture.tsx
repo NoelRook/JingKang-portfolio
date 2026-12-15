@@ -85,6 +85,25 @@ function paintImage(context: CanvasRenderingContext2D, image: HTMLImageElement, 
   context.restore();
 }
 
+/** Fills each path of an inline SVG icon where it sits, scaled from its viewBox. */
+function paintSvg(context: CanvasRenderingContext2D, svg: SVGSVGElement, origin: DOMRect) {
+  const rect = svg.getBoundingClientRect();
+  const box = svg.viewBox.baseVal;
+  if (!box || !box.width || !box.height) return;
+  context.save();
+  context.translate(rect.left - origin.left, rect.top - origin.top);
+  context.scale(rect.width / box.width, rect.height / box.height);
+  context.translate(-box.x, -box.y);
+  for (const path of svg.querySelectorAll("path")) {
+    const fill = getComputedStyle(path).fill;
+    const d = path.getAttribute("d");
+    if (!d || !fill || fill === "none") continue;
+    context.fillStyle = fill;
+    context.fill(new Path2D(d));
+  }
+  context.restore();
+}
+
 const countRects = (range: Range) => [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
 
 /** Paints a text node line by line and records where each line sits. */
@@ -186,6 +205,10 @@ function paint(root: HTMLElement, display: Display): Picture {
       paintText(context, node as Text, style, origin, lines);
       return;
     }
+    if (node instanceof SVGSVGElement) {
+      if (getComputedStyle(node).display !== "none") paintSvg(context, node, origin);
+      return;
+    }
     if (!(node instanceof HTMLElement)) return;
     const own = getComputedStyle(node);
     if (own.display === "none" || own.visibility === "hidden") return;
@@ -232,6 +255,8 @@ export function ScreenPicture({
     if (done) return;
     let cancelled = false;
     (async () => {
+      // Laying the content out is what starts its fonts downloading; until then "ready" would not wait for them.
+      box.current?.getBoundingClientRect();
       await document.fonts.ready;
       if (!box.current) return;
       // Pictures hold their images too, so those must have arrived.

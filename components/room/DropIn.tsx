@@ -1,8 +1,9 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useRef, type ReactNode } from "react";
+import { useContext, useRef, type ReactNode } from "react";
 import type { Group } from "three";
+import { PlacedContext } from "./arrival";
 import { useReducedMotion } from "./useReducedMotion";
 
 const HEIGHT = 1.2;
@@ -14,6 +15,7 @@ export function DropIn({ name, delay = 0, children }: { name: string; delay?: nu
   const elapsed = useRef(0);
   const done = useRef(false);
   const reducedMotion = useReducedMotion();
+  const onPlaced = useContext(PlacedContext);
 
   useFrame(({ gl }, delta) => {
     if (done.current || !group.current) return;
@@ -28,6 +30,7 @@ export function DropIn({ name, delay = 0, children }: { name: string; delay?: nu
       done.current = true;
       // Exposed for the browser tests.
       gl.domElement.setAttribute(`data-placed-${name}`, reducedMotion ? "instantly" : "dropped");
+      onPlaced?.(name);
     }
   });
 

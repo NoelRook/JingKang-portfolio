@@ -67,9 +67,13 @@ The project also gets a place on the shelf in the 3D room, with its cover on the
 | To change | Edit |
 |---|---|
 | Name, tagline, About | `content/about.md` |
+| The line about the room, on the monitor and the nameplate | `room:` in `content/about.md` |
 | Skills and experience | `content/skills.md` |
 | Email, LinkedIn, GitHub | `content/contact.md` (only the lines between `---` are shown) |
 | Resume | replace `public/resume.pdf` |
+| Photo, on the monitor and beside About | replace `public/jk-photo.jpg`: a square crop of your head and shoulders, 320 pixels across and under 40 KB |
+| Typefaces | `app/layout.tsx` (Fraunces for headings, Nunito Sans for text, downloaded when the site is built) |
+| Link preview picture for the home page | replace `app/opengraph-image.png` (1200 x 630) and its description in `app/opengraph-image.alt.txt` |
 | Notes on the hidden items | `content/easter-eggs.md` |
 
 ## The room
@@ -78,13 +82,17 @@ The home page is a 3D room that reads the same files as the text version at `/te
 
 | Object | Shows |
 |---|---|
-| Shelf | `content/projects/` |
-| Monitor | `content/about.md`, with shortcuts to everything else |
+| Shelf, with "PROJECTS" hanging in its top row | `content/projects/` |
+| Monitor | `content/about.md`, opening on your photo, name, tagline and the line about the room, with shortcuts to Projects and Skills and experience |
 | TV | `content/skills.md` |
-| Phone on the desk | `content/contact.md` |
-| Paper on the desk | `public/resume.pdf` |
+| Phone on the desk | `content/contact.md`, the only place in the room with your contact details |
+| Paper on the desk, headed "Resume" | `public/resume.pdf`, the only place in the room with the resume |
 
 Clicking the chair, or anything on the desk except the monitor, sits you down first. The paper and phone open from there. The shelf works the same way: it shows every project first, and each one opens from there in a popup.
+
+On a first visit in a browsing session, the room shows for a moment once it has loaded, then the view moves in to the desk by itself. Clicking, dragging, scrolling or pressing a key first stops that. A nameplate with your name, the line about the room and a hint on how to explore shows over the whole room and the desk. The timing is in `components/room/arrival.ts`.
+
+Every page outside the room shares a header and footer from `components/PageShell.tsx`. Main actions use `components/ActionLink.tsx`, so they look the same everywhere.
 
 ### Hidden items
 

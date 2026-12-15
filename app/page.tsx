@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ContactLinks } from "@/components/ContactLinks";
 import { Markdown } from "@/components/Markdown";
 import { PageShell } from "@/components/PageShell";
 import { ProjectDetails } from "@/components/ProjectDetails";
@@ -10,7 +9,7 @@ import { getEggs, getProfile, getProjects } from "@/lib/content";
 export default function Home() {
   const profile = getProfile();
   const textVersion = (
-    <PageShell>
+    <PageShell nameIsHeading>
       <TextContent />
     </PageShell>
   );
@@ -32,6 +31,7 @@ export default function Home() {
         content={{
           title: profile.name,
           tagline: profile.tagline,
+          room: profile.room,
           projects: getProjects().map((project) => ({
             slug: project.slug,
             title: project.title,
@@ -41,7 +41,6 @@ export default function Home() {
           })),
           about: <Markdown>{profile.about}</Markdown>,
           skills: <Markdown>{profile.skills}</Markdown>,
-          contact: <ContactLinks {...profile} />,
           links: { email: profile.email, linkedin: profile.linkedin, github: profile.github },
           resume: profile.resume,
           eggs: getEggs(),

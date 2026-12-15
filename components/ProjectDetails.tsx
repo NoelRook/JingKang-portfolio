@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ActionLink } from "@/components/ActionLink";
 import { Markdown } from "@/components/Markdown";
 import type { Project } from "@/lib/content";
 
@@ -41,13 +42,13 @@ export function ProjectDetails({ project, popup = false }: { project: Project; p
       </dl>
 
       {links.length > 0 && (
-        <ul aria-label="Project links" className="mt-4 flex gap-4">
-          {links.map((link) => (
+        <ul aria-label="Project links" className="mt-4 flex flex-wrap gap-3">
+          {links.map((link, index) => (
             <li key={link.label}>
-              <a href={link.href} {...(popup && { target: "_blank", rel: "noopener" })}>
+              <ActionLink href={link.href} newTab={popup} variant={index === 0 ? "primary" : "secondary"}>
                 {link.label}
                 {popup && " (new tab)"}
-              </a>
+              </ActionLink>
             </li>
           ))}
         </ul>

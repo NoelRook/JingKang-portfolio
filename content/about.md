@@ -1,6 +1,7 @@
 ---
 name: Lee Jing Kang
 tagline: Computer Science and Design student at SUTD, building backend services, cloud infrastructure and AI systems.
+room: I've always thought the things people keep say more than what they'd tell you. These are the ones I keep.
 ---
 
 Hi, I'm Jing Kang. I study Computer Science and Design at the Singapore University of Technology and Design (SUTD), with a minor in AI, and I graduate in March 2027.

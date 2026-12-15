@@ -1,16 +1,21 @@
+import { ActionLink } from "@/components/ActionLink";
 import type { Profile } from "@/lib/content";
 
 export function ContactLinks({ email, linkedin, github }: Pick<Profile, "email" | "linkedin" | "github">) {
   return (
-    <ul className="space-y-2">
+    <ul className="flex flex-wrap gap-3">
       <li>
-        <a href={`mailto:${email}`}>Email: {email}</a>
+        <ActionLink href={`mailto:${email}`}>Email {email}</ActionLink>
       </li>
       <li>
-        <a href={linkedin}>LinkedIn</a>
+        <ActionLink href={linkedin} variant="secondary">
+          LinkedIn
+        </ActionLink>
       </li>
       <li>
-        <a href={github}>GitHub</a>
+        <ActionLink href={github} variant="secondary">
+          GitHub
+        </ActionLink>
       </li>
     </ul>
   );

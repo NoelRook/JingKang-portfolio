@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { RoomContent } from "./content";
-import { RESUME_ICON, WINDOWS } from "./desktop";
+import { WINDOWS } from "./desktop";
 import { DISPLAYS } from "./layout";
 import { LeaveButton, OnScreen } from "./OnScreen";
 
@@ -61,21 +61,19 @@ export function Desktop({
             {(Object.keys(WINDOWS) as WindowId[]).map((id) => (
               <li key={id}>
                 <button type="button" aria-pressed={open === id} onClick={() => onSelect(id)} className={ICON}>
-                  <span aria-hidden className="text-2xl">
-                    {WINDOWS[id].icon}
+                  <span
+                    aria-hidden
+                    className="flex size-10 items-center justify-center rounded-[10px] shadow-sm"
+                    style={{ background: WINDOWS[id].colour }}
+                  >
+                    <svg viewBox="0 0 24 24" className="size-6 fill-white">
+                      <path d={WINDOWS[id].icon} />
+                    </svg>
                   </span>
                   {WINDOWS[id].title}
                 </button>
               </li>
             ))}
-            <li>
-              <a href={content.resume} target="_blank" rel="noopener" className={ICON}>
-                <span aria-hidden className="text-2xl">
-                  {RESUME_ICON.icon}
-                </span>
-                {RESUME_ICON.title}
-              </a>
-            </li>
           </ul>
 
           {open && (
@@ -98,12 +96,14 @@ export function Desktop({
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {open === "about" && (
-                  <div className="mb-4 flex items-center gap-4 border-b border-line pb-4">
+                  // The landing page. The name is large so it can be read on the monitor from the desk.
+                  <div className="mb-4 flex items-center gap-5 border-b border-line pb-4">
                     {/* eslint-disable-next-line @next/next/no-img-element -- painted onto the monitor's picture, so it must be a plain img */}
-                    <img src="/jk-photo.jpg" alt={content.title} className="size-20 shrink-0 rounded-full border border-line object-cover" />
+                    <img src="/jk-photo.jpg" alt={content.title} className="size-24 shrink-0 rounded-full border border-line object-cover" />
                     <div>
-                      <p className="font-display text-2xl font-bold">{content.title}</p>
+                      <p className="font-display text-4xl leading-tight font-bold">{content.title}</p>
                       <p className="text-sm text-muted">{content.tagline}</p>
+                      <p className="mt-2 text-ink italic">{content.room}</p>
                     </div>
                   </div>
                 )}

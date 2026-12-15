@@ -102,7 +102,7 @@ describe("getProjects", () => {
 
 describe("getProfile", () => {
   beforeEach(() => {
-    write("content/about.md", "---\nname: A Person\ntagline: Hello\n---\nAbout text\n");
+    write("content/about.md", "---\nname: A Person\ntagline: Hello\nroom: A line about the room\n---\nAbout text\n");
     write("content/skills.md", "Skills text\n");
     write(
       "content/contact.md",
@@ -112,7 +112,18 @@ describe("getProfile", () => {
 
   it("reads the other content files", () => {
     write("public/resume.pdf", "x");
-    expect(getProfile(root)).toMatchObject({ name: "A Person", about: "About text", skills: "Skills text" });
+    expect(getProfile(root)).toMatchObject({
+      name: "A Person",
+      room: "A line about the room",
+      about: "About text",
+      skills: "Skills text",
+    });
+  });
+
+  it("requires the line about the room", () => {
+    write("public/resume.pdf", "x");
+    write("content/about.md", "---\nname: A Person\ntagline: Hello\n---\nAbout text\n");
+    expect(() => getProfile(root)).toThrow('content/about.md: missing "room"');
   });
 
   it("requires the resume PDF", () => {

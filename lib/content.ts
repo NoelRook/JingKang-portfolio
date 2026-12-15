@@ -21,6 +21,8 @@ export interface Project {
 export interface Profile {
   name: string;
   tagline: string;
+  /** A line in the owner's words about what the room says about them, on the monitor and the nameplate. */
+  room: string;
   about: string;
   skills: string;
   email: string;
@@ -190,6 +192,7 @@ export function getProfile(root = process.cwd()): Profile {
   return {
     name: text(about.data, "name", "content/about.md"),
     tagline: text(about.data, "tagline", "content/about.md"),
+    room: text(about.data, "room", "content/about.md"),
     about: about.body || fail("content/about.md", "missing About text"),
     skills: skills.body || fail("content/skills.md", "missing skills and experience text"),
     email,

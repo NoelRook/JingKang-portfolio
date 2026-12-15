@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { getProjects } from "../../lib/content";
+import { getProfile, getProjects } from "../../lib/content";
 
 const projects = getProjects();
 
@@ -41,6 +41,20 @@ for (const project of projects) {
     expect(response.headers()["content-type"]).toMatch(/^image\//);
   });
 }
+
+test("each case study leads to the next, round to the first, and offers a way to get in touch", async ({ page }) => {
+  const { email } = getProfile();
+  await page.goto(`/projects/${projects[0].slug}`);
+
+  for (const index of projects.keys()) {
+    const next = projects[(index + 1) % projects.length];
+    const onward = page.getByRole("navigation", { name: "What next" });
+    await expect(onward.getByRole("link", { name: /^Email/ })).toHaveAttribute("href", `mailto:${email}`);
+    await onward.getByRole("link", { name: new RegExp(`^Next project ${next.title}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`/projects/${next.slug}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(next.title);
+  }
+});
 
 test("an unknown address shows not found with a way back", async ({ page }) => {
   const response = await page.goto("/projects/does-not-exist");

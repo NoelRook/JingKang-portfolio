@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { getProjects } from "../../lib/content";
 
-const paths = ["/text", ...getProjects().map((project) => `/projects/${project.slug}`)];
+// The last is an address with nothing at it, which shows the not-found page.
+const paths = ["/text", ...getProjects().map((project) => `/projects/${project.slug}`), "/no-such-page"];
 
 for (const path of paths) {
   test(`every link on ${path} is reachable by Tab with visible focus`, async ({ page }) => {
     await page.goto(path);
-    const links = page.locator("main a[href]");
+    // Header, page and footer, in the order they appear.
+    const links = page.locator("body a[href]");
     const count = await links.count();
     expect(count).toBeGreaterThan(0);
 

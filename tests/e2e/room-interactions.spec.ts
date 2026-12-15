@@ -14,6 +14,7 @@ import {
   PC,
   PHONE,
   projectPoint,
+  shelfSignCentre,
   SHELF,
   TARGET,
   TV,
@@ -23,6 +24,7 @@ import {
   viewOf,
 } from "../../components/room/layout";
 import { getProfile, getProjects } from "../../lib/content";
+import { skipArrival } from "./arrival";
 
 const profile = getProfile();
 const projects = getProjects();
@@ -47,7 +49,10 @@ const FACE_TV = 1.5;
 const FACE_SHELF = -1.2;
 
 // Without the glide and the drift after a drag, the camera's place is exact.
-test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
+test.beforeEach(async ({ page }) => {
+  await skipArrival(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
 
 /** Where a point in the room appears on screen. */
 function onScreen(page: Page, point: Point, turn = 0, distance?: number) {
@@ -110,6 +115,92 @@ test("names appear only while pointing at an object", async ({ page }) => {
   await expect(label(page)).toHaveCount(0);
 });
 
+const nameplate = (page: Page) => page.getByTestId("nameplate");
+
+test("the nameplate shows over the whole room only", async ({ page }) => {
+  await openRoom(page);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toHaveText(profile.name);
+  await expect(nameplate(page)).toBeVisible();
+  await expect(nameplate(page)).toContainText(profile.room);
+  await expect(nameplate(page)).toContainText("Drag to look around. Select an object to open it.");
+
+  await sit(page);
+  await expect(nameplate(page)).toHaveCount(0);
+  // Still there for screen readers, and still the only one.
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toHaveText(profile.name);
+
+  await page.mouse.click(fromChair(page, MONITOR).x, fromChair(page, MONITOR).y);
+  await expect(page.getByRole("dialog", { name: "Computer" })).toBeVisible();
+  await expect(nameplate(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(backToRoom(page)).toBeVisible();
+  await expect(nameplate(page)).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(backToRoom(page)).toHaveCount(0);
+  await expect(nameplate(page)).toBeVisible();
+  await page.waitForTimeout(300);
+
+  await turnBy(page, FACE_TV);
+  await click(page, SCREEN, FACE_TV);
+  await expect(page.getByRole("dialog", { name: "Skills and experience" })).toBeVisible();
+  await expect(nameplate(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(nameplate(page)).toBeVisible();
+});
+
+test("the PROJECTS letters hanging in the shelf name it and open it", async ({ page }) => {
+  await openRoom(page);
+  await expect(page.locator("canvas")).toHaveAttribute("data-placed-shelf-sign", /./);
+  await turnBy(page, FACE_SHELF);
+  const letters = shelfSignCentre(projects.length);
+  await hover(page, letters, FACE_SHELF);
+  await expect(label(page)).toHaveText("My projects");
+  await click(page, letters, FACE_SHELF);
+  await expect(backToRoom(page)).toBeVisible();
+});
+
+test("the shelf hides the nameplate", async ({ page }) => {
+  await openRoom(page);
+  await turnBy(page, FACE_SHELF);
+  const board: Point = [ROOM.width / 2 - SHELF.depth, SHELF.height - 0.02, SHELF.centreZ - 0.3];
+  await click(page, board, FACE_SHELF);
+  await expect(backToRoom(page)).toBeVisible();
+  await expect(nameplate(page)).toHaveCount(0);
+});
+
+test("dragging across the nameplate turns the room", async ({ page }) => {
+  await openRoom(page);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-wall-door", "hidden");
+  const box = (await nameplate(page).getByRole("heading").boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 300, start.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(canvas).not.toHaveAttribute("data-wall-door", "hidden");
+});
+
+/** Whether a point on screen falls inside a box. */
+const inside = (point: { x: number; y: number }, box: { x: number; y: number; width: number; height: number }) =>
+  point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`the nameplate covers no main object at ${viewport.width}px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openRoom(page);
+    const box = (await nameplate(page).boundingBox())!;
+    const shelf = projects.map((_, index) => projectPoint(index, projects.length));
+    for (const point of [MONITOR, SHEET, HANDSET, KEYBOARD, MOUSE, TOWER, HEADREST, SCREEN, ...shelf]) {
+      expect(inside(onScreen(page, point), box), `room view, ${point}`).toBe(false);
+    }
+  });
+}
+
 test("the PC opens a desktop with About and shortcuts, then returns to the room", async ({ page }) => {
   await openRoom(page);
   await click(page, MONITOR);
@@ -117,15 +208,25 @@ test("the PC opens a desktop with About and shortcuts, then returns to the room"
   const desktop = page.getByRole("dialog", { name: "Computer" });
   await expect(desktop.getByRole("heading", { name: "About me" })).toBeVisible();
 
+  // The landing page: who the owner is, and what the room is for.
+  await expect(desktop.getByRole("img", { name: profile.name })).toBeVisible();
+  for (const text of [profile.name, profile.tagline, profile.room]) {
+    await expect(desktop.getByText(text, { exact: true })).toBeVisible();
+  }
+
+  // Contact and the resume belong to the phone and the paper, and icons are drawn, not emoji.
+  const icons = desktop.getByRole("list", { name: "Desktop icons" }).getByRole("button");
+  await expect(icons).toHaveText(["About me", "Projects", "Skills and experience"]);
+  await expect(desktop.locator(`a[href="${profile.resume}"], a[href^="mailto:"]`)).toHaveCount(0);
+  expect(await desktop.innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
+  await expect(icons.locator("svg")).toHaveCount(3);
+
   await desktop.getByRole("button", { name: "Projects" }).click();
   for (const project of projects) {
     await expect(desktop.getByRole("link", { name: project.title })).toHaveAttribute("href", `/projects/${project.slug}`);
   }
   await desktop.getByRole("button", { name: "Skills and experience" }).click();
   await expect(desktop.getByRole("heading", { name: "Experience", exact: true })).toBeVisible();
-  await desktop.getByRole("button", { name: "Contact" }).click();
-  await expect(desktop.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", profile.linkedin);
-  await expect(desktop.getByRole("link", { name: /Resume/ })).toHaveAttribute("href", profile.resume);
 
   await desktop.getByRole("button", { name: "Back to the room" }).click();
   await expect(desktop).toHaveCount(0);

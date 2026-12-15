@@ -1,7 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
+import { ActionLink } from "@/components/ActionLink";
 import { ContactLinks } from "@/components/ContactLinks";
 import { Markdown } from "@/components/Markdown";
 import { getProfile, getProjects } from "@/lib/content";
+
+/** The owner's photo, also shown on the monitor in the room. A square crop, 320 pixels across. */
+const PHOTO = "/jk-photo.jpg";
 
 const SECTIONS = [
   { id: "projects", title: "Projects" },
@@ -23,39 +28,46 @@ function Section({ id, children }: { id: (typeof SECTIONS)[number]["id"]; childr
   );
 }
 
-/** Everything in the portfolio as ordinary HTML. Used by /text and when the room cannot run. */
+/**
+ * Everything in the portfolio as ordinary HTML. Used by /text and when the room cannot run,
+ * inside a PageShell whose name is the heading.
+ */
 export function TextContent() {
   const profile = getProfile();
   const projects = getProjects();
 
   return (
     <>
-      <header>
-        <h1 className="text-4xl font-bold">{profile.name}</h1>
-        <p className="mt-2 text-muted">{profile.tagline}</p>
-        <nav aria-label="On this page" className="mt-4">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            {SECTIONS.map(({ id, title }) => (
-              <li key={id}>
-                <a href={`#${id}`}>{title}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
+      {/* The name is the heading in the page's header, from PageShell. */}
+      <p className="text-xl leading-snug text-muted">{profile.tagline}</p>
 
       <Section id="projects">
         {projects.length === 0 ? (
           <p>Projects are on the way.</p>
         ) : (
           <ul className="space-y-4">
-            {projects.map((project) => (
-              <li key={project.slug} className="rounded-lg border border-line bg-paper p-4">
-                <h3 className="text-xl font-bold">
-                  <Link href={`/projects/${project.slug}`}>{project.title}</Link>
-                </h3>
-                <p className="mt-1">{project.summary}</p>
-                <p className="mt-1 text-sm text-muted">{project.stack.join(", ")}</p>
+            {projects.map((project, index) => (
+              <li
+                key={project.slug}
+                className="flex flex-col gap-4 rounded-lg border border-line bg-paper p-4 sm:flex-row sm:items-start"
+              >
+                <Image
+                  src={project.cover}
+                  alt={project.coverAlt}
+                  width={1200}
+                  height={630}
+                  // Only the first two are likely in view at once; the rest wait until scrolled to.
+                  loading={index < 2 ? "eager" : "lazy"}
+                  sizes="(min-width: 640px) 200px, calc(100vw - 4.5rem)"
+                  className="aspect-[1200/630] h-auto w-full shrink-0 rounded-md border border-line object-cover sm:w-[200px]"
+                />
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold">
+                    <Link href={`/projects/${project.slug}`}>{project.title}</Link>
+                  </h3>
+                  <p className="mt-1">{project.summary}</p>
+                  <p className="mt-1 text-sm text-muted">{project.stack.join(", ")}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -63,7 +75,17 @@ export function TextContent() {
       </Section>
 
       <Section id="about">
-        <Markdown>{profile.about}</Markdown>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <Image
+            src={PHOTO}
+            alt={`Photo of ${profile.name}`}
+            width={320}
+            height={320}
+            sizes="128px"
+            className="size-32 shrink-0 rounded-full border border-line object-cover"
+          />
+          <Markdown>{profile.about}</Markdown>
+        </div>
       </Section>
 
       <Section id="skills">
@@ -71,24 +93,14 @@ export function TextContent() {
       </Section>
 
       <Section id="resume">
-        <a href={profile.resume} target="_blank" rel="noopener">
+        <ActionLink href={profile.resume} newTab>
           Resume (PDF, opens in a new tab)
-        </a>
+        </ActionLink>
       </Section>
 
       <Section id="contact">
         <ContactLinks {...profile} />
       </Section>
-
-      <footer className="mt-12 border-t border-line pt-4 text-sm text-muted">
-        Credits: two objects in the 3D room are based on{" "}
-        <a href="https://sketchfab.com/3d-models/climbing-shoe-a13e05f2475d4f89ae7fbbbeb1859e85">Climbing Shoe</a> by{" "}
-        <a href="https://sketchfab.com/KuvanTarkkaSolutions">Jari-Pekka</a> and{" "}
-        <a href="https://sketchfab.com/3d-models/desk-lamp-d86864e31eac4042a986c39bbc59dc87">Desk Lamp</a> by{" "}
-        <a href="https://sketchfab.com/stamvrahnos">stamvrahnos</a>, both licensed under{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Both were simplified, and the shoe was
-        mirrored to make a pair.
-      </footer>
     </>
   );
 }

@@ -15,8 +15,39 @@ test("shows every section", async ({ page }) => {
     await expect(page.getByRole("link", { name: project.title, exact: true })).toBeVisible();
   }
   for (const href of [`mailto:${profile.email}`, profile.linkedin, profile.github]) {
-    await expect(page.locator(`a[href="${href}"]`)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Contact" }).locator(`a[href="${href}"]`)).toBeVisible();
   }
+});
+
+test("each project is listed with its cover", async ({ page }) => {
+  await page.goto("/text");
+  const list = page.getByRole("region", { name: "Projects" }).getByRole("listitem");
+  await expect(list).toHaveCount(projects.length);
+  for (const [index, project] of projects.entries()) {
+    const cover = list.nth(index).getByRole("img", { name: project.coverAlt });
+    await cover.scrollIntoViewIfNeeded();
+    await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
+test("About shows the owner's photo", async ({ page }) => {
+  await page.goto("/text");
+  const photo = page.getByRole("region", { name: "About" }).getByRole("img", { name: `Photo of ${profile.name}` });
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("nothing runs off the side, and covers sit above their text", async ({ page }) => {
+    await page.goto("/text");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const first = page.getByRole("region", { name: "Projects" }).getByRole("listitem").first();
+    const cover = (await first.getByRole("img").boundingBox())!;
+    const title = (await first.getByRole("heading").boundingBox())!;
+    expect(cover.y + cover.height).toBeLessThanOrEqual(title.y);
+  });
 });
 
 test("every internal link leads somewhere", async ({ page, request }) => {

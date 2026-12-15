@@ -3,6 +3,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import type { EggId } from "@/lib/content";
+import { PlacedContext, useArrival } from "./arrival";
 import { CameraRig } from "./CameraRig";
 import type { RoomContent } from "./content";
 import { DeskArea } from "./DeskArea";
@@ -42,6 +43,27 @@ function PictureFlags({ monitor, tv }: { monitor?: Picture; tv?: Picture }) {
   return null;
 }
 
+/**
+ * Whose room this is, how to explore it, and the owner's line about it. Shown over the
+ * whole room only; elsewhere, the desk included, only its heading remains, for screen readers.
+ * It takes no pointer events, so the room can be dragged and selected through it.
+ * Above the room on upright screens, where there is empty space; in the bottom right
+ * corner on wide ones, which is clear of the room.
+ */
+function Nameplate({ title, line, visible }: { title: string; line: string; visible: boolean }) {
+  if (!visible) return <h1 className="sr-only">{title}</h1>;
+  return (
+    <header
+      data-testid="nameplate"
+      className="pointer-events-none fixed inset-x-4 top-16 z-10 mx-auto max-w-sm rounded-2xl border border-line bg-paper/90 px-5 py-4 text-center shadow-lg backdrop-blur-sm wide:inset-x-auto wide:top-auto wide:right-5 wide:bottom-5 wide:mx-0 wide:max-w-xs wide:text-left"
+    >
+      <h1 className="font-display text-2xl font-bold">{title}</h1>
+      <p className="mt-1 text-sm leading-snug italic">{line}</p>
+      <p className="mt-2 text-xs text-muted">Drag to look around. Select an object to open it.</p>
+    </header>
+  );
+}
+
 export default function Room({ content }: { content: RoomContent }) {
   const daytime = useSingaporeDaytime();
   /** Where the visitor has gone, latest last, so that leaving steps back one place. */
@@ -73,55 +95,75 @@ export default function Room({ content }: { content: RoomContent }) {
     setPath((current) => current.slice(0, -1));
   }
 
+  // On a first visit this session, the whole room, then the desk, as if the chair had been selected but silently.
+  const { arrival, onPlaced, arrived: reachedDesk } = useArrival(() => {
+    setArrived(false);
+    setPath(["desk"]);
+  });
+
   function find(id: EggId) {
     // The count makes finding the same item again start its note afresh.
     setFound((previous) => ({ text: content.eggs[id], count: (previous?.count ?? 0) + 1 }));
   }
 
   return (
-    <div data-testid="cozy-room" data-sky={daytime ? "day" : "night"} className={`fixed inset-0 ${pointing ? "cursor-pointer" : "cursor-grab"}`}>
-      <h1 className="sr-only">{content.title}</h1>
+    <div
+      data-testid="cozy-room"
+      data-sky={daytime ? "day" : "night"}
+      data-arrival={arrival}
+      className={`fixed inset-0 ${pointing ? "cursor-pointer" : "cursor-grab"}`}
+    >
+      <Nameplate title={content.title} line={content.room} visible={screen === null} />
       <Canvas camera={{ fov: FOV }} dpr={[1, 2]} shadows="percentage">
-        <color attach="background" args={[COLOURS.background]} />
-        <Lighting daytime={daytime} />
-        <InteractionArea enabled={screen === null || open === "desk" || open === "shelf"} onActiveChange={setPointing}>
-          <Floor />
-          <Wall side="window">
-            <Window daytime={daytime} />
-            <FairyLights />
-          </Wall>
-          <Wall side="door">
-            <Door />
-            <DoorWallItems />
-            <HiddenItems wall="door" onFound={find} />
-          </Wall>
-          <Wall side="tv">
-            <TvWallItems onOpen={() => go("tv")} picture={pictures.tv?.texture ?? null} />
-            <HiddenItems wall="tv" onFound={find} />
-          </Wall>
-          <Wall side="shelf">
-            <ProjectShelf
-              projects={content.projects}
-              browsing={screen === "shelf"}
-              onBrowse={() => go("shelf")}
-              onOpen={(index) => go(`project-${index}`)}
+        <PlacedContext value={onPlaced}>
+          <color attach="background" args={[COLOURS.background]} />
+          <Lighting daytime={daytime} />
+          <InteractionArea enabled={screen === null || open === "desk" || open === "shelf"} onActiveChange={setPointing}>
+            <Floor />
+            <Wall side="window">
+              <Window daytime={daytime} />
+              <FairyLights />
+            </Wall>
+            <Wall side="door">
+              <Door />
+              <DoorWallItems />
+              <HiddenItems wall="door" onFound={find} />
+            </Wall>
+            <Wall side="tv">
+              <TvWallItems onOpen={() => go("tv")} picture={pictures.tv?.texture ?? null} />
+              <HiddenItems wall="tv" onFound={find} />
+            </Wall>
+            <Wall side="shelf">
+              <ProjectShelf
+                projects={content.projects}
+                browsing={screen === "shelf"}
+                onBrowse={() => go("shelf")}
+                onOpen={(index) => go(`project-${index}`)}
+              />
+            </Wall>
+            <DeskArea
+              monitor={monitor?.texture ?? null}
+              seated={screen === "desk"}
+              chairAside={screen === "shelf" || project !== null}
+              onOpen={go}
+              onResume={() => {
+                play("open");
+                window.open(content.resume, "_blank", "noopener");
+              }}
             />
-          </Wall>
-          <DeskArea
-            monitor={monitor?.texture ?? null}
-            seated={screen === "desk"}
-            chairAside={screen === "shelf" || project !== null}
-            onOpen={go}
-            onResume={() => {
-              play("open");
-              window.open(content.resume, "_blank", "noopener");
+            <Purifier />
+            <HiddenItems onFound={find} />
+          </InteractionArea>
+          <CameraRig
+            screen={screen}
+            projectCount={content.projects.length}
+            onArrive={() => {
+              setArrived(true);
+              if (screen === "desk") reachedDesk();
             }}
           />
-          <Purifier />
-          <HiddenItems onFound={find} />
-        </InteractionArea>
-        <CameraRig screen={screen} projectCount={content.projects.length} onArrive={() => setArrived(true)} />
-        <PictureFlags monitor={monitor} tv={pictures.tv} />
+          <PictureFlags monitor={monitor} tv={pictures.tv} />
+        </PlacedContext>
       </Canvas>
 
       {/* Rendered once, out of sight, to make each screen's picture. */}

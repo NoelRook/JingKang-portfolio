@@ -2,8 +2,8 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
-import { MathUtils, type Group, type Texture } from "three";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { CanvasTexture, MathUtils, Mesh, SRGBColorSpace, type Group, type MeshStandardMaterial, type Texture } from "three";
 import { Box } from "./Box";
 import { DeskLamp } from "./DeskLamp";
 import { COLOURS, DESK_TOP } from "./dimensions";
@@ -52,10 +52,12 @@ function DeskItems() {
         {/* Desk mat */}
         <Box position={[PC.x + 0.06, DESK_TOP + 0.003, DESK_Z + 0.145]} size={[0.68, 0.005, 0.23]} colour="#4a5568" />
         <Keyboard position={[PC.x, DESK_TOP + 0.005, DESK_Z + 0.14]} />
-        <group position={[PC.x + 0.3, DESK_TOP + 0.02, DESK_Z + 0.15]}>
-          <Box size={[0.06, 0.03, 0.1]} radius={0.013} colour={COLOURS.dark} />
-          <Box position={[0, 0.014, -0.028]} size={[0.009, 0.008, 0.02]} colour="#e08a3c" />
-        </group>
+        {/* Arrives on its own, so a slow download never holds back the keyboard. */}
+        <Suspense fallback={null}>
+          <ComputerMouse />
+        </Suspense>
+        {/* Easier to hit than the model, and the same size as the mouse it replaced. */}
+        <HitArea position={[MOUSE.x, MAT_TOP + 0.015, MOUSE.z]} size={[0.06, 0.03, 0.1]} />
       </DropIn>
       <DropIn name="computer" delay={0.62}>
         <group position={[1.0, DESK_TOP, DESK_Z]}>
@@ -72,20 +74,98 @@ function DeskItems() {
     </>
   );
 }
-/** A sheet on the desk that opens the resume. */
+const HEADING = { width: 0.17, height: 0.05 } as const;
+
+/** "Resume" in the heading typeface, drawn once its font has arrived so the word matches the rest of the site. */
+function useHeadingTexture(word: string) {
+  const [texture, setTexture] = useState<CanvasTexture | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let made: CanvasTexture | undefined;
+    (async () => {
+      const family = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "serif";
+      const font = `800 215px ${family}`;
+      await document.fonts.load(font).catch(() => {});
+      if (cancelled) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = Math.round((canvas.width * HEADING.height) / HEADING.width);
+      const context = canvas.getContext("2d")!;
+      context.font = font;
+      // Darker than the bars, so the word stands out at a glance.
+      context.fillStyle = "#2a1d14";
+      context.textBaseline = "middle";
+      context.fillText(word, 0, canvas.height / 2);
+      made = new CanvasTexture(canvas);
+      made.colorSpace = SRGBColorSpace;
+      made.anisotropy = 8;
+      setTexture(made);
+    })();
+    return () => {
+      cancelled = true;
+      made?.dispose();
+    };
+  }, [word]);
+
+  return texture;
+}
+
+/** A sheet on the desk that opens the resume, headed so that it says what it is. */
 function Paper({ onOpen }: { onOpen: () => void }) {
+  const heading = useHeadingTexture("Resume");
+
   return (
     <DropIn name="paper" delay={0.74}>
       <group position={[PAPER.x, PAPER.y, PAPER.z]} rotation={[0, 0.1, 0]}>
         <Interactive id="paper" name="Resume" label={[0, 0.18, 0]} onOpen={onOpen}>
           <Box position={[0, 0.005, 0]} size={[0.22, 0.008, 0.3]} colour={COLOURS.frame} />
-          {[-0.09, -0.04, 0, 0.04, 0.08].map((z) => (
+          {/* Lying flat with its top away from the chair, so it reads the right way up from there. */}
+          {heading && (
+            <mesh name="resume-heading" position={[-0.075 + HEADING.width / 2, 0.0095, -0.093]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[HEADING.width, HEADING.height]} />
+              <meshBasicMaterial map={heading} transparent toneMapped={false} />
+            </mesh>
+          )}
+          {[-0.04, 0, 0.04, 0.08].map((z) => (
             <Box key={z} position={[0, 0.011, z]} size={[0.15, 0.003, 0.014]} colour={COLOURS.ink} />
           ))}
           <HitArea position={[0, 0.03, 0]} size={[0.26, 0.06, 0.34]} />
         </Interactive>
       </group>
     </DropIn>
+  );
+}
+
+/** Where the mouse sits on the desk mat, and its size: about 10 centimetres long. */
+const MOUSE = { x: PC.x + 0.3, z: DESK_Z + 0.15, length: 0.1 } as const;
+/** The file's mouse runs 2 units along x and sits 0.32 below its centre. */
+const MOUSE_FILE = { length: 2, bottom: 0.322 } as const;
+/** The top of the desk mat, which the mouse rests on. */
+const MAT_TOP = DESK_TOP + 0.0055;
+
+/** A computer mouse beside the keyboard, pointing away from the chair. See ASSETS.md for its author. */
+function ComputerMouse() {
+  const { scene } = useGLTF("/models/computer-mouse.glb", false);
+  const mouse = useMemo(() => {
+    const copy = scene.clone();
+    copy.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const material = (part.material as MeshStandardMaterial).clone();
+      // As supplied it is as glossy as a mirror, which catches every light in the room.
+      material.roughness = 0.45;
+      part.material = material;
+      part.castShadow = true;
+      part.receiveShadow = true;
+    });
+    return copy;
+  }, [scene]);
+
+  const scale = MOUSE.length / MOUSE_FILE.length;
+  return (
+    <group position={[MOUSE.x, MAT_TOP + MOUSE_FILE.bottom * scale, MOUSE.z]} rotation={[0, -Math.PI / 2, 0]} scale={scale}>
+      <primitive object={mouse} />
+    </group>
   );
 }
 

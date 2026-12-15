@@ -3,7 +3,7 @@ import { TextContent } from "@/components/TextContent";
 
 export default function TextVersion() {
   return (
-    <PageShell>
+    <PageShell nameIsHeading>
       <TextContent />
     </PageShell>
   );

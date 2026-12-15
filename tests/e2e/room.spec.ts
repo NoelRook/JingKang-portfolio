@@ -1,8 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PerspectiveCamera, Vector3 } from "three";
+import { DESK_TOP } from "../../components/room/dimensions";
+import { cameraPosition, DESK_Z, FOV, PC, TARGET } from "../../components/room/layout";
 import { getProfile } from "../../lib/content";
+import { skipArrival } from "./arrival";
 
 const profile = getProfile();
 const SIDES = ["window", "door", "tv", "shelf"] as const;
+
+// The arrival sequence has its own tests; these start in the whole room and stay there.
+test.beforeEach(({ page }) => skipArrival(page));
 
 // Some tests intercept downloads, which may still be in flight when the page closes.
 test.afterEach(async ({ page }) => {
@@ -30,6 +37,8 @@ async function frames(page: Page) {
 async function expectTextVersion(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: profile.name })).toBeVisible();
   await expect(page.getByRole("region", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("navigation", { name: "Site" })).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toContainText("Credits");
   await expect(page.locator("canvas")).toHaveCount(0);
 }
 
@@ -169,6 +178,26 @@ test("walls appear first and furniture arrives as it downloads", async ({ page }
   release();
   await expect(canvas).toHaveAttribute("data-placed-desk", "dropped");
   await expect(canvas).toHaveAttribute("data-placed-chair", "dropped");
+});
+
+test("a mouse that is slow to download holds nothing else back", async ({ page }) => {
+  // Never answered while the test runs.
+  await page.route("**/models/computer-mouse.glb", () => {});
+  await openRoom(page);
+  const canvas = page.locator("canvas");
+  for (const name of ["desk", "keyboard", "monitors", "paper", "phone", "chair"]) {
+    await expect(canvas).toHaveAttribute(`data-placed-${name}`, /./);
+  }
+
+  // The room still works: the keyboard leads to the chair.
+  const { width, height } = page.viewportSize()!;
+  const camera = new PerspectiveCamera(FOV, width / height);
+  camera.position.copy(cameraPosition(width, height));
+  camera.lookAt(new Vector3(...TARGET));
+  camera.updateMatrixWorld();
+  const keyboard = new Vector3(PC.x - 0.1, DESK_TOP + 0.03, DESK_Z + 0.14).project(camera);
+  await page.mouse.click(((keyboard.x + 1) / 2) * width, ((1 - keyboard.y) / 2) * height);
+  await expect(page.getByRole("button", { name: "Back to the room" })).toBeVisible();
 });
 
 test("with reduced motion nothing drops in", async ({ page }) => {
